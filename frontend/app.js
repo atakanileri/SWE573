@@ -1,6 +1,6 @@
-// The page is plain HTML. Every list, save, login and counter click goes to
-// the FastAPI app on this same origin (see /docs). The login token is kept in
-// localStorage and sent as "Authorization: Bearer ...".
+// The page is plain HTML. Every list, save and login goes to the FastAPI app
+// on this same origin (see /docs). The login token is kept in localStorage
+// and sent as "Authorization: Bearer ...".
 
 const TOKEN_KEY = "ica_token";
 
@@ -84,22 +84,6 @@ async function api(method, path, body) {
     result.loggedOut = true;
   }
   return result;
-}
-
-function setCounter(n) {
-  $("counterVal").textContent = n;
-  $("landingCounterVal").textContent = n;
-}
-
-async function refreshCounter() {
-  const res = await api("GET", "/api/counter");
-  if (res.ok) setCounter(res.data.count);
-}
-
-async function bumpCounter() {
-  const res = await api("POST", "/api/counter");
-  if (res.ok) setCounter(res.data.count);
-  else if (!res.loggedOut) toast(errorText(res.data));
 }
 
 function clearSession() {
@@ -629,10 +613,10 @@ function preview() {
 }
 
 async function boot() {
-  // Show the gate immediately, before the counter request comes back.
-  if (!token) showLanding();
-  await refreshCounter();
-  if (!token) return;
+  if (!token) {
+    showLanding();
+    return;
+  }
   const res = await api("GET", "/api/auth/me");
   if (!res.ok) {
     if (!res.loggedOut) showLanding(errorText(res.data));
@@ -642,8 +626,6 @@ async function boot() {
   await enterApp();
 }
 
-$("counterBtn").addEventListener("click", bumpCounter);
-$("landingCounter").addEventListener("click", bumpCounter);
 $("logo").addEventListener("click", function () { if (token) go("home"); });
 $("nBrowse").addEventListener("click", function () { go("home"); });
 $("nMine").addEventListener("click", function () { go("mine"); });

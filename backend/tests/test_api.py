@@ -98,7 +98,6 @@ def test_homepage_is_served(client):
     response = client.get("/")
     assert response.status_code == 200
     assert "Indigenous Crafts" in response.text
-    assert "API counter" in response.text
 
 
 def test_counter_starts_at_zero_and_increments(client):
