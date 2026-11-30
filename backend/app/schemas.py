@@ -150,6 +150,32 @@ class ReportOut(BaseModel):
     created_at: datetime
 
 
+class AdminReportOut(BaseModel):
+    """One open report, for the admin queue.
+
+    The reporter's email is not included. The display name is enough to
+    see who sent it, same as a proposal.
+    """
+
+    id: int
+    craft_id: int
+    craft_title: str
+    craft_status: str
+    reporter_name: str
+    reason: str
+    details: str
+    created_at: datetime
+
+
+class ModeratedCraftOut(BaseModel):
+    """A post an admin just hid, restored, or is looking at in the hidden list."""
+
+    id: int
+    title: str
+    status: str
+    author_name: str
+
+
 class ProposalIn(BaseModel):
     kind: Literal["category", "tag"]
     name: str = Field(min_length=1, max_length=80)

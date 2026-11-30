@@ -15,6 +15,10 @@ on `users`. If a column changes during development, delete the local file
 (or the Render database) and let startup create it again. seed.py puts
 the sample crafts back.
 Drafts did not add a column. A draft is a crafts row with status "draft".
+Hiding a reported post did not add a column either. It sets that same
+status to "hidden". The reports table was already created by the
+prototype and has no status column of its own. An open report is a row.
+Resolving it deletes the row. See docs/adr/009-reports.md.
 """
 
 import logging

@@ -24,6 +24,7 @@
           <button type="button" id="mDrafts">My drafts<span class="cnt draft-count" id="dcnt"></span></button>
           <button type="button" id="mFavs">Favorites</button>
           <button type="button" id="mProposals">Proposals</button>
+          <button type="button" id="mReports" class="hide">Reports</button>
           <button type="button" id="mLogout">Log out</button>
         </div>
       </span>
@@ -157,6 +158,19 @@
     </main>
   </section>
 
+  <section id="vReports" class="hide">
+    <main class="form">
+      <h1>Reports</h1>
+      <p class="sub">Open reports on published posts. Dismiss leaves the post up. Hide takes it out of the feed. A hidden post can be restored or deleted.</p>
+      <h2>Open reports</h2>
+      <div id="reportList"></div>
+      <p class="hint hide" id="reportEmpty">Nothing is waiting for review.</p>
+      <h2>Hidden posts</h2>
+      <div id="hiddenList"></div>
+      <p class="hint hide" id="hiddenEmpty">No posts are hidden.</p>
+    </main>
+  </section>
+
   <section id="vLanding" class="hide">
     <div class="landing">
       <h2>Indigenous Crafts &amp; Arts</h2>
@@ -211,6 +225,7 @@
       </select>
       <label class="sr" for="repText">What is wrong</label>
       <textarea id="repText" rows="3" placeholder="Tell us what is wrong with this post…"></textarea>
+      <p class="hint">One open report per post. An admin reviews it.</p>
       <button type="button" class="b pri" id="submitRep">Submit</button>
       <button type="button" class="b" id="cancelRep">Cancel</button>
     </div>

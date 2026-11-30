@@ -12,9 +12,10 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Response
 from sqlalchemy import Text, cast, or_
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session as DbSession
 
-from app.auth import get_current_user
+from app.auth import get_current_user, is_admin
 from app.database import get_db
 from app.models import Craft, Favorite, Report, User
 from app.schemas import CraftIn, CraftOut, FavoriteOut, ReportIn, ReportOut
@@ -125,12 +126,23 @@ def _like(term: str) -> str:
     return f"%{escaped.lower()}%"
 
 
+def can_see(db: DbSession, craft: Craft, user: User) -> bool:
+    """Drafts are only for the author. Hidden posts are only for an admin.
+
+    A hidden post uses the status column that was already on crafts. It is
+    not a new column. See docs/adr/009-reports.md.
+    """
+    if craft.status == "draft" and craft.author_id != user.id:
+        return False
+    if craft.status == "hidden" and not is_admin(db, user):
+        return False
+    return True
+
+
 def visible_craft(db: DbSession, craft_id: int, user: User) -> Craft:
     craft = db.get(Craft, craft_id)
-    if craft is None:
-        raise HTTPException(status_code=404, detail="Craft not found.")
-    if craft.status == "draft" and craft.author_id != user.id:
-        # Same answer as a missing post, so drafts don't leak.
+    if craft is None or not can_see(db, craft, user):
+        # Same answer as a missing post, so drafts and hidden posts don't leak.
         raise HTTPException(status_code=404, detail="Craft not found.")
     return craft
 
@@ -170,7 +182,8 @@ def list_crafts(
     is the caller's own draft list: `mine=true` and `status=draft`, which
     may also be narrowed with those filters. `status=draft` without
     `mine=true` is a 400. `mine=true` on its own returns that user's
-    published posts and drafts.
+    published posts and drafts. A hidden post is left out of every one of
+    these lists. An admin sees those on GET /api/admin/hidden.
     """
     query = db.query(Craft).join(User, Craft.author_id == User.id)
 
@@ -189,6 +202,10 @@ def list_crafts(
             # Search and the chips are not the draft list. A draft shows up
             # here only when status=draft was asked for explicitly.
             query = query.filter(Craft.status == "published")
+        else:
+            # Hidden posts are not in the author's list. An admin restores
+            # them from the reports page.
+            query = query.filter(Craft.status != "hidden")
     else:
         if status:
             raise HTTPException(
@@ -233,7 +250,11 @@ def get_craft(
     user: Annotated[User, Depends(get_current_user)],
     db: Annotated[DbSession, Depends(get_db)],
 ) -> CraftOut:
-    """One post. Someone else's draft is a 404, the same as a missing post."""
+    """One post.
+
+    Someone else's draft is a 404, the same as a missing post. A hidden
+    post is a 404 too, unless the caller is an admin.
+    """
     craft = visible_craft(db, craft_id, user)
     return to_out(craft, craft.id in _favorite_ids(db, user.id), craft.author_id == user.id)
 
@@ -271,11 +292,19 @@ def update_craft(
     Sending `status=published` is how a draft goes live. The required
     fields are checked first. If that check fails, the saved draft is
     left unchanged. Only the author can update. Someone else's draft is
-    a 404.
+    a 404. A hidden post cannot be edited back to published; an admin
+    restores it with POST /api/admin/crafts/{id}/restore.
     """
     craft = db.get(Craft, craft_id)
-    if craft is None or (craft.status == "draft" and craft.author_id != user.id):
+    if craft is None or not can_see(db, craft, user):
         raise HTTPException(status_code=404, detail="Craft not found.")
+    if craft.status == "hidden":
+        # The author (and a PUT from an admin) must not un-hide it. Restore
+        # is POST /api/admin/crafts/{id}/restore.
+        raise HTTPException(
+            status_code=400,
+            detail="A hidden post stays hidden until an admin restores it.",
+        )
     if craft.author_id != user.id:
         raise HTTPException(status_code=403, detail="You can only change your own posts.")
     # Check before writing. A rejected publish must leave the draft as it was.
@@ -292,9 +321,21 @@ def delete_craft(
     user: Annotated[User, Depends(get_current_user)],
     db: Annotated[DbSession, Depends(get_db)],
 ) -> Response:
+    """Delete one of your posts, and its favorites and reports.
+
+    Someone else's post is 403. Someone else's draft is 404. A hidden
+    post is 404 unless the caller is an admin, and this route still will
+    not delete it. An admin deletes any post with
+    DELETE /api/admin/crafts/{id}.
+    """
     craft = db.get(Craft, craft_id)
-    if craft is None or (craft.status == "draft" and craft.author_id != user.id):
+    if craft is None or not can_see(db, craft, user):
         raise HTTPException(status_code=404, detail="Craft not found.")
+    if craft.status == "hidden":
+        raise HTTPException(
+            status_code=400,
+            detail="An admin deletes a hidden post from the reports page.",
+        )
     if craft.author_id != user.id:
         raise HTTPException(status_code=403, detail="You can only delete your own posts.")
     db.query(Favorite).filter(Favorite.craft_id == craft.id).delete()
@@ -310,9 +351,16 @@ def toggle_favorite(
     user: Annotated[User, Depends(get_current_user)],
     db: Annotated[DbSession, Depends(get_db)],
 ) -> FavoriteOut:
+    """Favorite a published post, or remove it if it is already a favorite.
+
+    Drafts and hidden posts are not in the feed, so they cannot be
+    favorited.
+    """
     craft = visible_craft(db, craft_id, user)
     if craft.status == "draft":
         raise HTTPException(status_code=400, detail="Drafts can't be favorited.")
+    if craft.status != "published":
+        raise HTTPException(status_code=400, detail="Only a published post can be favorited.")
     existing = (
         db.query(Favorite)
         .filter(Favorite.user_id == user.id, Favorite.craft_id == craft.id)
@@ -335,9 +383,27 @@ def report_craft(
     user: Annotated[User, Depends(get_current_user)],
     db: Annotated[DbSession, Depends(get_db)],
 ) -> ReportOut:
+    """Report a published post.
+
+    `reason` is a short label and `details` is what is wrong. Both are
+    required. One person can have one open report on a post. A second
+    report is 409 until an admin dismisses the first or hides the post.
+    Drafts and hidden posts cannot be reported. An admin reads the queue
+    at GET /api/admin/reports.
+    """
     craft = visible_craft(db, craft_id, user)
     if craft.status != "published":
         raise HTTPException(status_code=400, detail="Only published posts can be reported.")
+    already = (
+        db.query(Report.id)
+        .filter(Report.reporter_id == user.id, Report.craft_id == craft.id)
+        .first()
+    )
+    if already is not None:
+        raise HTTPException(
+            status_code=409,
+            detail="You already reported this post. It is waiting for an admin.",
+        )
     report = Report(
         craft_id=craft.id,
         reporter_id=user.id,
@@ -345,7 +411,14 @@ def report_craft(
         details=body.details,
     )
     db.add(report)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(
+            status_code=409,
+            detail="You already reported this post. It is waiting for an admin.",
+        ) from None
     db.refresh(report)
     return ReportOut(
         id=report.id,
@@ -361,7 +434,11 @@ def my_reports(
     user: Annotated[User, Depends(get_current_user)],
     db: Annotated[DbSession, Depends(get_db)],
 ) -> list[ReportOut]:
-    """Reports the current user has sent. There is no admin queue yet."""
+    """Reports the current user has sent that are still open.
+
+    Dismissing or hiding deletes the row, so it leaves this list. The
+    admin queue is GET /api/admin/reports, and anyone else gets 403 there.
+    """
     rows = (
         db.query(Report)
         .filter(Report.reporter_id == user.id)

@@ -4,7 +4,7 @@ This is the first working cut of the Indigenous Crafts & Arts site for SWE 573. 
 
 ## What you can do in it
 
-Log in, see the sample crafts in a masonry grid, open one, search, filter by category or tag, favorite, report, and publish a new craft or save a draft. You can also propose a tag or category. It stays pending until an admin approves it. A draft only needs a title. It shows under **My drafts** for the author, and it is left out of Browse and Search until it is published with the required fields filled in. The orange **API counter** is a separate toy endpoint so I can show that a click reaches the database. It has nothing to do with crafts.
+Log in, see the sample crafts in a masonry grid, open one, search, filter by category or tag, favorite, report, and publish a new craft or save a draft. You can also propose a tag or category. It stays pending until an admin approves it. The demo account reviews reports from **Reports** in the account menu: dismiss one, or hide the post and later restore or delete it. A draft only needs a title. It shows under **My drafts** for the author, and it is left out of Browse and Search until it is published with the required fields filled in. The orange **API counter** is a separate toy endpoint so I can show that a click reaches the database. It has nothing to do with crafts.
 
 ## What is deliberately not here
 
@@ -15,8 +15,7 @@ I left these out so the prototype stayed a prototype.
 - No password reset email.
 - No photo upload. A post stores an image URL, or nothing, and the page shows the grey placeholder.
 - The map on a post is a grid with a pin, not a real map. The location text (and optional lat/lng) is what is stored.
-- Reports are saved, and you can list your own, but there is no admin screen to hide or delete someone else's post.
-- No analytics. The demo account is an admin for tags and categories only. There is still no screen to hide or delete someone else's post, and no screen to appoint another admin.
+- No analytics. The demo account is the admin for tags, categories, and reports. There is still no screen to appoint another admin.
 - The database is not backed up on a schedule. The deployed site is HTTPS because Render terminates TLS. The free Render database expires; see `docs/adr/007-deploy.md`.
 
 ## Folder layout
@@ -89,8 +88,14 @@ In `/docs`, click **Authorize** and paste the token from login (without the word
 | PUT | `/api/crafts/{id}` | Replace my post with a new copy of the fields. This is how a draft becomes published. If the required fields are missing, the response is 422 and the saved draft is left as it was. |
 | DELETE | `/api/crafts/{id}` | Delete my post, and its favorites and reports. |
 | POST | `/api/crafts/{id}/favorite` | Favorite, or un-favorite if it was already on. |
-| POST | `/api/crafts/{id}/reports` | Body: `reason`, `details`. Both are required. |
-| GET | `/api/reports` | Reports I have sent. Not an admin inbox. |
+| POST | `/api/crafts/{id}/reports` | Body: `reason`, `details`. Both are required. One open report per person per post. A second one is 409. Only a published post can be reported. |
+| GET | `/api/reports` | Open reports I have sent. Not the admin inbox. |
+| GET | `/api/admin/reports` | Admin only. Open reports, newest first. Anyone else gets 403. |
+| POST | `/api/admin/reports/{id}/dismiss` | Admin only. Deletes that report and leaves the post published. |
+| POST | `/api/admin/reports/{id}/hide` | Admin only. Sets the post's status to `hidden` and deletes every open report on it. The post leaves the feed. |
+| GET | `/api/admin/hidden` | Admin only. Posts that are currently hidden. |
+| POST | `/api/admin/crafts/{id}/restore` | Admin only. Sets a hidden post back to `published`. |
+| DELETE | `/api/admin/crafts/{id}` | Admin only. Deletes any post, plus its favorites and reports. |
 | GET | `/api/proposals` | My proposals. An admin sees everyone's. `?status=pending` is the review queue. |
 | POST | `/api/proposals` | Body: `kind` (`tag` or `category`) and `name`. A normal user creates a pending row. An admin adds the name to the official list. A name that is already official is 409. |
 | POST | `/api/proposals/{id}/approve` | Admin only. The name becomes official and can be picked on a post. Anyone else gets 403. |
@@ -99,6 +104,8 @@ In `/docs`, click **Authorize** and paste the token from login (without the word
 Publishing without a location (or without the other required fields) is a 422, and `detail` is a list of sentences. A draft can omit them. Search, category and tag never return a draft unless the request is the author's draft list (`mine=true` and `status=draft`).
 
 A pending tag or category is not official, so it cannot be saved on a post and it cannot be used as a filter. After approve, `GET /api/tags` or `GET /api/categories` includes it, and the form's chips reload from those routes.
+
+A hidden post is a craft whose `status` is `hidden`. That is the same column a draft uses. It is not a new column. The post is left out of Browse, Search, Favorites, and the author's own list. Opening it by id is a 404 unless the caller is an admin. ADR 009 explains why the report itself has no status column: an open report is a row, and resolving it deletes the row.
 
 ## How a request gets to the database
 
@@ -118,7 +125,7 @@ The counter is the same path with fewer steps. `POST /api/counter` doesn't look 
 
 The database is opened in `database.py`. The URL comes from the environment variable `DATABASE_URL`. If it isn't set, the file is `backend/data/crafts.db` (SQLite). Docker Compose points it at a SQLite file on a volume. Render points it at Postgres; `postgres://` and `postgresql://` are rewritten so SQLAlchemy uses the psycopg driver. Tables are created on startup if they don't exist (`create_all`). Nothing here migrates old tables; if I change a column during development I delete the file (or the Render database) and let it recreate. That is fine while the data is sample data. Drafts did not need that: a draft is the existing `status` column set to `draft`.
 
-`seed.py` runs on startup only when the users table is empty. Restarting does not duplicate the sample crafts.
+`seed.py` runs on startup only when the users table is empty. Restarting does not duplicate the sample crafts. Hiding a reported post did not need a new column either: it sets the existing `status` to `hidden`. The `reports` table was already created by the prototype, so resolving a report deletes the row instead of setting a status that `create_all` would not add. ADR 009 is the longer version.
 
 ## What the Docker files do
 
@@ -153,14 +160,16 @@ Or from `backend/`, with the dependencies installed:
 pytest -v
 ```
 
-`tests/conftest.py` points `DATABASE_URL` at a temporary file for each test and starts the app with FastAPI's TestClient, so the tests hit the real routes. They cover health, the counter, the docs page, login, the seeded feed, creating a post, the location rule, drafts (save an unfinished one, hide it from the feed and from search, edit it, reject a publish that is still incomplete, then publish it), edit/delete permissions, search, favorites, reports, logout, and tag approval (propose, the 403 for a non-admin, approve, reject). `tests/test_drafts.py` is the draft file. `tests/test_tag_approval.py` is the tag file. The draft file also calls `check_rules` directly, which is the same check the routes use.
+`tests/conftest.py` points `DATABASE_URL` at a temporary file for each test and starts the app with FastAPI's TestClient, so the tests hit the real routes. They cover health, the counter, the docs page, login, the seeded feed, creating a post, the location rule, drafts (save an unfinished one, hide it from the feed and from search, edit it, reject a publish that is still incomplete, then publish it), edit/delete permissions, search, favorites, reports (file one, refuse a duplicate, admin list, dismiss, hide, restore, delete, and the 403), logout, and tag approval (propose, the 403 for a non-admin, approve, reject). `tests/test_drafts.py` is the draft file. `tests/test_tag_approval.py` is the tag file. `tests/test_reports.py` is the report file. The draft file also calls `check_rules` directly, which is the same check the routes use.
 
 ## Demo account
 
 `atakan@example.com` / `password`
 
-That user owns the "Hand-woven Yörük kilim" sample post, and that user is the admin for tag and category proposals. Startup writes a row in `admins` for this email every time, including when the sample crafts are not inserted again. The other names on the cards are sample authors. I generated passwords for them and did not write them down, so they can't be used to log in.
+That user owns the "Hand-woven Yörük kilim" sample post, and that user is the admin for tag and category proposals and for reports. Startup writes a row in `admins` for this email every time, including when the sample crafts are not inserted again. The other names on the cards are sample authors. I generated passwords for them and did not write them down, so they can't be used to log in.
 
 To try a proposal: register a second account, open **New Craft**, type a tag under the official chips, and click **Propose**. It will not appear in the chips. Log out, log in as `atakan@example.com`, open **Proposals** in the account menu, and click **Approve**. The tag can then be picked on a post.
+
+To try a report: while logged in as the second account, open a published post, click **Report**, and send a short reason. Log in as `atakan@example.com` and open **Reports**. **Dismiss** leaves the post up. **Hide post** removes it from the feed until **Restore**.
 
 `DEMO_EMAIL` and `DEMO_PASSWORD` replace that login the first time the sample data is inserted. They do not change a database that already has users. The deployed site sets them in `render.yaml` to the same public values.

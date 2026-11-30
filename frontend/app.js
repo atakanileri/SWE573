@@ -118,6 +118,7 @@ function show(which) {
   $("vHome").className = which === "home" ? "" : "hide";
   $("vForm").className = which === "form" ? "" : "hide";
   $("vProposals").className = which === "proposals" ? "" : "hide";
+  $("vReports").className = which === "reports" ? "" : "hide";
   $("vLanding").className = which === "landing" ? "" : "hide";
   $("hdr").className = which === "landing" ? "hide" : "";
   window.scrollTo(0, 0);
@@ -144,6 +145,7 @@ function setAuthMode(registering) {
 
 async function enterApp() {
   $("userBtn").textContent = me.display_name + " ▾";
+  $("mReports").className = me && me.is_admin ? "" : "hide";
   show("home");
   view = "home";
   chip = "All";
@@ -289,7 +291,7 @@ function fillDetail(craft, preview) {
   let actions = "";
   if (preview) {
     actions = '<span class="hint">Preview — this is how it will look. It is not published yet.</span>';
-  } else if (craft.status !== "draft") {
+  } else if (craft.status === "published") {
     actions =
       '<button type="button" class="b' + (craft.favorited ? " on" : "") + '" id="detFav">' +
       (craft.favorited ? "♥ Favorited" : "♡ Favorite") + "</button>" +
@@ -651,6 +653,7 @@ $("mMine").addEventListener("click", function () { $("menu").classList.remove("o
 $("mDrafts").addEventListener("click", function () { $("menu").classList.remove("open"); go("drafts"); });
 $("mFavs").addEventListener("click", function () { $("menu").classList.remove("open"); go("favs"); });
 $("mProposals").addEventListener("click", function () { openProposals(); });
+$("mReports").addEventListener("click", function () { openReports(); });
 $("mLogout").addEventListener("click", async function () {
   $("menu").classList.remove("open");
   await api("POST", "/api/auth/logout");
@@ -846,6 +849,107 @@ $("proposalList").addEventListener("click", function (event) {
   if (approve) { decide(approve.getAttribute("data-approve"), "approve"); return; }
   const reject = event.target.closest("[data-reject]");
   if (reject) decide(reject.getAttribute("data-reject"), "reject");
+});
+
+function fillReportRows(rows) {
+  const empty = $("reportEmpty");
+  if (!rows.length) {
+    $("reportList").innerHTML = "";
+    empty.classList.remove("hide");
+    return;
+  }
+  empty.classList.add("hide");
+  $("reportList").innerHTML = rows
+    .map(function (row) {
+      return (
+        '<div class="report-row"><div><strong>' + esc(row.craft_title) + "</strong>" +
+        " · " + esc(row.reporter_name) +
+        '<div class="status">' + esc(row.reason) + " — " + esc(row.details) + "</div></div>" +
+        "<span>" +
+        '<button type="button" class="b" data-dismiss="' + row.id + '">Dismiss</button>' +
+        '<button type="button" class="b" data-hide="' + row.id + '">Hide post</button>' +
+        "</span></div>"
+      );
+    })
+    .join("");
+}
+
+function fillHiddenRows(rows) {
+  const empty = $("hiddenEmpty");
+  if (!rows.length) {
+    $("hiddenList").innerHTML = "";
+    empty.classList.remove("hide");
+    return;
+  }
+  empty.classList.add("hide");
+  $("hiddenList").innerHTML = rows
+    .map(function (row) {
+      return (
+        '<div class="report-row"><div><strong>' + esc(row.title) + "</strong>" +
+        " · " + esc(row.author_name) +
+        '<div class="status">Hidden</div></div>' +
+        "<span>" +
+        '<button type="button" class="b pri" data-restore="' + row.id + '">Restore</button>' +
+        '<button type="button" class="b" data-delete-hidden="' + row.id + '">Delete</button>' +
+        "</span></div>"
+      );
+    })
+    .join("");
+}
+
+async function openReports() {
+  $("menu").classList.remove("open");
+  const reports = await api("GET", "/api/admin/reports");
+  if (!reports.ok) {
+    if (!reports.loggedOut) toast(errorText(reports.data));
+    return;
+  }
+  const hidden = await api("GET", "/api/admin/hidden");
+  if (!hidden.ok) {
+    if (!hidden.loggedOut) toast(errorText(hidden.data));
+    return;
+  }
+  fillReportRows(reports.data || []);
+  fillHiddenRows(hidden.data || []);
+  show("reports");
+  setNav(false);
+}
+
+async function reviewReport(id, action) {
+  if (action === "hide" && !confirm("Hide this post? It leaves the feed until you restore it.")) return;
+  const res = await api("POST", "/api/admin/reports/" + id + "/" + action);
+  if (!res.ok) {
+    if (!res.loggedOut) toast(errorText(res.data));
+    return;
+  }
+  toast(action === "hide" ? "Post hidden." : "Report dismissed.");
+  openReports();
+}
+
+async function moderateHidden(id, action) {
+  if (action === "delete" && !confirm("Delete this post? This can't be undone.")) return;
+  const res = action === "delete"
+    ? await api("DELETE", "/api/admin/crafts/" + id)
+    : await api("POST", "/api/admin/crafts/" + id + "/restore");
+  if (!res.ok) {
+    if (!res.loggedOut) toast(errorText(res.data));
+    return;
+  }
+  toast(action === "delete" ? "Post deleted." : "Post restored.");
+  openReports();
+}
+
+$("reportList").addEventListener("click", function (event) {
+  const dismiss = event.target.closest("[data-dismiss]");
+  if (dismiss) { reviewReport(dismiss.getAttribute("data-dismiss"), "dismiss"); return; }
+  const hide = event.target.closest("[data-hide]");
+  if (hide) reviewReport(hide.getAttribute("data-hide"), "hide");
+});
+$("hiddenList").addEventListener("click", function (event) {
+  const restore = event.target.closest("[data-restore]");
+  if (restore) { moderateHidden(restore.getAttribute("data-restore"), "restore"); return; }
+  const remove = event.target.closest("[data-delete-hidden]");
+  if (remove) moderateHidden(remove.getAttribute("data-delete-hidden"), "delete");
 });
 
 $("saveDraft").addEventListener("click", function () { save("draft"); });

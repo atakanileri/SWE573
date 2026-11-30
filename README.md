@@ -1,6 +1,6 @@
 This repo is the assignment for the class with the code SWE573 (Software Development Practice).
 
-The site is a small prototype of the Indigenous Crafts & Arts website. People log in, browse a masonry feed of crafts, open a post, publish a new one, or save a draft and publish it later. They can propose a tag or category, and the demo account can approve it. There is a FastAPI backend, a database (SQLite on your machine, Postgres when it is deployed), and a plain HTML page that calls the API. It is not the finished product. A lot of the requirements (report moderation, analytics, real email, photo upload, a real map) are still missing on purpose. `docs/prototype-guide.md` explains what is here and what is not, and `docs/adr/` is where I wrote down why I picked this stack.
+The site is a small prototype of the Indigenous Crafts & Arts website. People log in, browse a masonry feed of crafts, open a post, publish a new one, or save a draft and publish it later. They can propose a tag or category, and the demo account can approve it. They can report a published post, and that same admin can dismiss the report or hide the post. There is a FastAPI backend, a database (SQLite on your machine, Postgres when it is deployed), and a plain HTML page that calls the API. It is not the finished product. A lot of the requirements (analytics, real email, photo upload, a real map) are still missing on purpose. `docs/prototype-guide.md` explains what is here and what is not, and `docs/adr/` is where I wrote down why I picked this stack.
 
 ## System requirements
 
@@ -29,7 +29,7 @@ Then open:
 - the site: http://127.0.0.1:8000
 - the API docs (Swagger): http://127.0.0.1:8000/docs
 
-The test account is `atakan@example.com` / `password`. That account is the admin, so it can approve a tag or category proposal. The feed is already filled with sample crafts. The orange **API counter** button in the header (and on the login card) calls `POST /api/counter`. The number should go up by one each click. The same call can be tried from the `/docs` page without logging in.
+The test account is `atakan@example.com` / `password`. That account is the admin, so it can approve a tag or category proposal and review reports. The feed is already filled with sample crafts. The orange **API counter** button in the header (and on the login card) calls `POST /api/counter`. The number should go up by one each click. The same call can be tried from the `/docs` page without logging in.
 
 Stop it with Ctrl+C. The database file lives in a Docker volume named `craft-data`, so the posts are still there the next time you start.
 
@@ -91,6 +91,14 @@ Log in as `atakan@example.com` / `password`.
 4. It leaves **My drafts** and shows up at the top of the feed.
 
 Publishing with one of those fields still empty is rejected, and the draft stays private. The photo link stays optional.
+
+## Try a report
+
+1. Log in as anyone except the demo account (register a second user). Open a published post and click **Report**. Write a short reason and submit. A second report on the same post is refused while the first one is still open.
+2. Log out, log in as `atakan@example.com` / `password`, and open **Reports** in the account menu.
+3. **Dismiss** drops the report and leaves the post in the feed. **Hide post** takes it out of the feed. It then shows under **Hidden posts**, where **Restore** publishes it again and **Delete** removes it.
+
+The same calls are under **admin** in `/docs`.
 
 In Swagger at `/docs`, the same steps are the craft routes. Click **Authorize** and paste the token from `POST /api/auth/login` (Swagger adds the word Bearer). Then:
 
