@@ -2,6 +2,8 @@
 
 This is the first working cut of the Indigenous Crafts & Arts site for SWE 573. It is meant to be small enough that I can explain every part of it. The requirements, user stories and stakeholder notes in this same `docs/` folder are still the full project. This prototype only covers a slice of them.
 
+The Milestone 2 design note is `docs/design.md` (the diagrams are linked from there). The test plan is `docs/test-plan.md`.
+
 ## What you can do in it
 
 Log in, see the sample crafts in a masonry grid, open one, search, filter by category or tag, favorite, report, and publish a new craft or save a draft. You can also propose a tag or category. It stays pending until an admin approves it. The demo account reviews reports from **Reports** in the account menu: dismiss one, or hide the post and later restore or delete it. A draft only needs a title. It shows under **My drafts** for the author, and it is left out of Browse and Search until it is published with the required fields filled in. The orange **API counter** is a separate toy endpoint so I can show that a click reaches the database. It has nothing to do with crafts.
@@ -24,7 +26,7 @@ I left these out so the prototype stayed a prototype.
 Dockerfile              image build
 docker-compose.yml      how "docker compose up" starts the app
 render.yaml             Render web service + Postgres (ADR 007)
-README.md               how to run it, and how to deploy it
+README.md               how to run it locally, and the live URL
 backend/
   requirements.txt      Python packages, with versions
   pytest.ini            so pytest can import the app
@@ -105,7 +107,7 @@ Publishing without a location (or without the other required fields) is a 422, a
 
 A pending tag or category is not official, so it cannot be saved on a post and it cannot be used as a filter. After approve, `GET /api/tags` or `GET /api/categories` includes it, and the form's chips reload from those routes.
 
-A hidden post is a craft whose `status` is `hidden`. That is the same column a draft uses. It is not a new column. The post is left out of Browse, Search, Favorites, and the author's own list. Opening it by id is a 404 unless the caller is an admin. ADR 009 explains why the report itself has no status column: an open report is a row, and resolving it deletes the row.
+A hidden post is a craft whose `status` is `hidden`. That is the same column a draft uses. It is not a new column. The post is left out of Browse, Search, Favorites, and the author's own list. Opening it by id is a 404 unless the caller is an admin. ADR 009 explains why the report itself has no status column: an open report is a row, and resolving it deletes the row. Pull request #22 added this. The milestone report notes that the live site still has to deploy it.
 
 ## How a request gets to the database
 
@@ -160,7 +162,7 @@ Or from `backend/`, with the dependencies installed:
 pytest -v
 ```
 
-`tests/conftest.py` points `DATABASE_URL` at a temporary file for each test and starts the app with FastAPI's TestClient, so the tests hit the real routes. They cover health, the counter, the docs page, login, the seeded feed, creating a post, the location rule, drafts (save an unfinished one, hide it from the feed and from search, edit it, reject a publish that is still incomplete, then publish it), edit/delete permissions, search, favorites, reports (file one, refuse a duplicate, admin list, dismiss, hide, restore, delete, and the 403), logout, and tag approval (propose, the 403 for a non-admin, approve, reject). `tests/test_drafts.py` is the draft file. `tests/test_tag_approval.py` is the tag file. `tests/test_reports.py` is the report file. The draft file also calls `check_rules` directly, which is the same check the routes use.
+`tests/conftest.py` points `DATABASE_URL` at a temporary file for each test and starts the app with FastAPI's TestClient, so the tests hit the real routes. They cover health, the counter, the docs page, login, the seeded feed, creating a post, the location rule, drafts (save an unfinished one, hide it from the feed and from search, edit it, reject a publish that is still incomplete, then publish it), edit/delete permissions, search, favorites, reports (file one, refuse a duplicate, admin list, dismiss, hide, restore, delete, and the 403), logout, and tag approval (propose, the 403 for a non-admin, approve, reject). `tests/test_drafts.py` is the draft file. `tests/test_tag_approval.py` is the tag file. `tests/test_reports.py` is the report file. The draft file also calls `check_rules` directly, which is the same check the routes use. On 30 November 2026 that suite was 39 passed. See `docs/test-results.txt`.
 
 ## Demo account
 

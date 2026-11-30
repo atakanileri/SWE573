@@ -1,6 +1,16 @@
+Live site: <https://indigenous-crafts-69l9.onrender.com>
+
+API docs (Swagger): <https://indigenous-crafts-69l9.onrender.com/docs>
+
+Test login: `atakan@example.com` / `password`. That account is the admin, so it can approve a tag or category proposal.
+
 This repo is the assignment for the class with the code SWE573 (Software Development Practice).
 
-The site is a small prototype of the Indigenous Crafts & Arts website. People log in, browse a masonry feed of crafts, open a post, publish a new one, or save a draft and publish it later. They can propose a tag or category, and the demo account can approve it. They can report a published post, and that same admin can dismiss the report or hide the post. There is a FastAPI backend, a database (SQLite on your machine, Postgres when it is deployed), and a plain HTML page that calls the API. It is not the finished product. A lot of the requirements (analytics, real email, photo upload, a real map) are still missing on purpose. `docs/prototype-guide.md` explains what is here and what is not, and `docs/adr/` is where I wrote down why I picked this stack.
+The site is a working version of the Indigenous Crafts & Arts website. People log in, browse a masonry feed of crafts, open a post, publish a new one, or save a draft and publish it later. They can propose a tag or category, and the demo account can approve it. There is a FastAPI backend, a database (SQLite on your machine, Postgres on the deployed site), and a plain HTML page that calls the API.
+
+Some requirements are still missing: traffic numbers, real email verification, photo upload, and a real map. People can report a published post, and the demo account can dismiss the report or hide the post. `docs/prototype-guide.md` explains what is here and what is not, and `docs/adr/` is where I wrote down why I picked this stack.
+
+The public site is deployed on Render, at the address above. Local Docker Compose still uses SQLite. Why the deployed database is Postgres is in `docs/adr/007-deploy.md`.
 
 ## System requirements
 
@@ -11,8 +21,6 @@ To run it the way the course expects:
 - A web browser
 
 To run it without Docker: Python 3.12 and `pip`. The packages are pinned in `backend/requirements.txt`.
-
-To put it on the public internet: a [Render](https://render.com) account and access to this GitHub repo. Render builds the same `Dockerfile`. You do not install Python or Postgres on Render yourself. The steps are at the bottom of this file.
 
 ## Run it with Docker
 
@@ -65,7 +73,7 @@ None of these are required on your own machine. The defaults are what `docker co
 
 ## Tests
 
-The tests use a temporary SQLite file. They do not touch `crafts.db` or the Docker volume.
+The tests use a temporary SQLite file. They do not touch `crafts.db` or the Docker volume. What they cover, the manual checks for the live site, and the last result (39 passed, including report review) are in `docs/test-plan.md`. The pytest transcript is `docs/test-results.txt`.
 
 With Docker, from the repo root (this is the command to trust):
 
@@ -98,7 +106,7 @@ Publishing with one of those fields still empty is rejected, and the draft stays
 2. Log out, log in as `atakan@example.com` / `password`, and open **Reports** in the account menu.
 3. **Dismiss** drops the report and leaves the post in the feed. **Hide post** takes it out of the feed. It then shows under **Hidden posts**, where **Restore** publishes it again and **Delete** removes it.
 
-The same calls are under **admin** in `/docs`.
+The same calls are under **admin** in `/docs`. The routes are `POST /api/crafts/{id}/reports`, `GET /api/reports`, `GET /api/admin/reports`, `POST /api/admin/reports/{id}/dismiss`, `POST /api/admin/reports/{id}/hide`, `GET /api/admin/hidden`, `POST /api/admin/crafts/{id}/restore`, and `DELETE /api/admin/crafts/{id}`. Those routes arrived in pull request #22. The public site may take a moment to pick up the new deploy.
 
 In Swagger at `/docs`, the same steps are the craft routes. Click **Authorize** and paste the token from `POST /api/auth/login` (Swagger adds the word Bearer). Then:
 
@@ -109,32 +117,10 @@ In Swagger at `/docs`, the same steps are the craft routes. Click **Authorize** 
 ## Where to read next
 
 - `docs/prototype-guide.md` — folder layout, every endpoint, and how a click gets to the database
-- `docs/adr/` — short decision notes (stack, database, auth, frontend, API, Docker, deploy)
-- `docs/requirements.md`, `docs/userstories.md`, `docs/stakeholders.md` — the course documents this prototype is aiming at
-
-## Deploy it on Render
-
-The public site is a free Render web service running this Docker image, plus a free Render Postgres database. SQLite is not used there: the free web service's disk is wiped on every restart, and a free service sleeps after 15 minutes of no visitors. Postgres keeps the posts. The trade-off is written up in `docs/adr/007-deploy.md`. The short version: the free database expires 30 days after you create it, it is not backed up, and there can be only one free Postgres database in your Render account.
-
-Render gives the site an `https://….onrender.com` address, so you do not configure TLS yourself. Swagger stays at `/docs`.
-
-These are the steps. A person who only has this README and the repo should be able to follow them.
-
-1. Push the branch that contains `render.yaml` to GitHub. Until that branch is merged, it is `cursor/crafts-prototype-3cd1`. After it is merged, `main` is enough.
-2. Create a Render account at https://render.com. Signing up with GitHub is the least confusing, because the next step connects the same account.
-3. In the Render Dashboard, click **New** and choose **Blueprint**.
-4. Connect GitHub if Render asks. Grant it this repo (`atakanileri/SWE573`). You do not need to grant it every repository you have.
-5. Select this repo. If Render asks which branch, choose the branch from step 1. Render reads `render.yaml` from that branch.
-6. Read the plan it is about to create. It should be two resources, both **Free**:
-   - a web service named `indigenous-crafts` (Docker)
-   - a Postgres database named `indigenous-crafts-db`
-7. You should not have to type any environment variable. The blueprint sets `DATABASE_URL` from the database (the password stays in Render), `SEED_DEMO_DATA=1`, `DEMO_EMAIL=atakan@example.com`, and `DEMO_PASSWORD=password`. If the screen asks you to confirm those, accept them. Do not paste the database URL into the repo.
-8. Confirm both plans still say **Free**, then apply the blueprint. Render's own default for a new web service is a paid size if `plan` is left out; `render.yaml` sets `free` on purpose. If a name is already taken in your account, change the name in `render.yaml`, push, and sync the blueprint again. The web service and the database must keep the same `region`.
-9. Wait until the web service says it is live. The first Docker build takes a few minutes. The logs should include a line about the test login email. A failure that says the database is not ready is worth one redeploy: startup tries five times, but a brand-new database can be slower than that.
-10. Open the URL on the web service page (it looks like `https://indigenous-crafts.onrender.com`). Log in with `atakan@example.com` / `password`. Open `/docs` on that same host and try `GET /health`.
-
-After this, a push to the branch Render is watching builds and deploys again. Posts stored in Postgres survive that. Posts would not survive it if the app were using a SQLite file on the web service's disk.
-
-The free web service sleeps after about 15 minutes with no visitors. The next visit can take about a minute while Render starts it. That is normal for the free plan. The free database stops working 30 days after it was created unless you upgrade it to a paid plan. Render emails you before that. There is no automatic backup.
-
-If you want a different test password, set `DEMO_PASSWORD` on the web service's **Environment** page and deploy **before the first successful boot**, or delete the database rows and redeploy. The seed does not overwrite a user that is already there.
+- `docs/design.md` — components and the data model for this milestone. The diagrams are linked from that file
+- `docs/adr/` — short decision notes (stack, database, auth, frontend, API, Docker, deploy, tag approval)
+- `docs/requirements.md`, `docs/userstories.md`, `docs/stakeholders.md` — the course documents this site is aiming at
+- `docs/test-plan.md` and `docs/test-results.txt` — how the tests are run, and the last verbose pytest output
+- `docs/api-examples.md` — three real request/response examples
+- `reports/m2_ileri.md` — the Milestone 2 report
+- `AI_USAGE.md` — where a coding tool was used after Milestone 1

@@ -1,0 +1,208 @@
+# API examples
+
+These three calls were made against a local run of this app on 30 November 2026 (`uvicorn` on SQLite, sample data loaded). They are copied from the responses, not typed from memory. Swagger for the same routes is at `/docs` locally, and on the deployed site at <https://indigenous-crafts-69l9.onrender.com/docs>.
+
+The login token below is from that local database. It does not work on the deployed site. On the deployed site, log in with the same email and password and use the token you get there.
+
+Ids and timestamps will differ on another database. The shapes are what the routes return.
+
+## 1. Auth and the user — `POST /api/auth/login`
+
+The demo account. The user object in the response is the logged-in person, including `is_admin`. A craft response does not include this email.
+
+Request:
+
+```http
+POST /api/auth/login
+Content-Type: application/json
+
+{
+  "email": "atakan@example.com",
+  "password": "password"
+}
+```
+
+Response `200`:
+
+```json
+{
+  "token": "7Jcd842KNRWYgNmGtLSjXllim2fFj6vybgtwtVU5erY",
+  "user": {
+    "id": 1,
+    "email": "atakan@example.com",
+    "display_name": "Atakan İ.",
+    "is_admin": true
+  },
+  "note": null
+}
+```
+
+Later calls send `Authorization: Bearer <token>`. Register is the same idea (`POST /api/auth/register`) and returns a token too. On register, `note` is filled in, because email verification is stubbed. The note from a local register call was: "Email verification is stubbed in this prototype. The account is marked verified straight away, so you can log in now."
+
+## 2. Crafts — `POST /api/crafts`
+
+This is the publish path. The server checks the official category and tags, and it requires the fields a published post has to have, including a location. The code is `check_rules` in `backend/app/routers/crafts.py`. A draft is the same route with `"status": "draft"`, and then only a title is required.
+
+Request (after login):
+
+```http
+POST /api/crafts
+Authorization: Bearer 7Jcd842KNRWYgNmGtLSjXllim2fFj6vybgtwtVU5erY
+Content-Type: application/json
+
+{
+  "title": "Hand-woven wool kilim",
+  "description": "Flat-woven wool kilim made on a vertical loom.",
+  "image_url": "",
+  "category": "Textiles",
+  "tags": ["wool", "natural-dye"],
+  "dimensions": "120 cm × 180 cm",
+  "colors": "Madder red, indigo, natural",
+  "tools": "Vertical loom, wooden beater comb",
+  "backstory": "Woven in a Yörük village. The pattern is passed down in the family.",
+  "note": "The eli belinde motif stands for motherhood and fertility.",
+  "location_text": "Toros, Mersin",
+  "latitude": 36.8,
+  "longitude": 34.0,
+  "status": "published"
+}
+```
+
+Response `201`:
+
+```json
+{
+  "id": 17,
+  "title": "Hand-woven wool kilim",
+  "description": "Flat-woven wool kilim made on a vertical loom.",
+  "image_url": "",
+  "category": "Textiles",
+  "tags": ["wool", "natural-dye"],
+  "dimensions": "120 cm × 180 cm",
+  "colors": "Madder red, indigo, natural",
+  "tools": "Vertical loom, wooden beater comb",
+  "backstory": "Woven in a Yörük village. The pattern is passed down in the family.",
+  "note": "The eli belinde motif stands for motherhood and fertility.",
+  "location_text": "Toros, Mersin",
+  "latitude": 36.8,
+  "longitude": 34.0,
+  "status": "published",
+  "card_height": 240,
+  "author_name": "Atakan İ.",
+  "owner": true,
+  "favorited": false,
+  "created_at": "2026-11-30T09:07:00.476776"
+}
+```
+
+The same call with an empty `location_text` (and no latitude or longitude) came back `422`:
+
+```json
+{
+  "detail": [
+    "A location is required to publish."
+  ]
+}
+```
+
+Other missing publish fields are more sentences in that same `detail` list. The photo URL was empty in the successful call, and the post was still created. FR-23 wants a photo before publish. This version does not enforce that.
+
+## 3. Proposals — `POST /api/proposals`
+
+Called as a newly registered user, not as the admin. The body is the kind and the name. The row stays `pending`.
+
+Request:
+
+```http
+POST /api/proposals
+Authorization: Bearer <token from POST /api/auth/register>
+Content-Type: application/json
+
+{
+  "kind": "tag",
+  "name": "copper"
+}
+```
+
+The register call that produced that token was `ayse@example.com` / `secret123`, display name Ayşe. That token is a second local session, so it is not pasted here. The login example above shows the shape.
+
+Response `201`:
+
+```json
+{
+  "id": 13,
+  "kind": "tag",
+  "name": "copper",
+  "status": "pending",
+  "proposed_by": "Ayşe",
+  "mine": true,
+  "created_at": "2026-11-30T09:07:00.506325"
+}
+```
+
+That same user calling `POST /api/proposals/13/approve` got `403`:
+
+```json
+{
+  "detail": "Only an admin can do that."
+}
+```
+
+The demo account can approve it. An admin who proposes a new name inserts it as `official` immediately, which is a different response (`status` is `official`). That path is covered by `test_admin_adds_a_name_straight_onto_the_list`.
+
+## 4. Reports — `POST /api/crafts/{id}/reports`, then hide
+
+This call was made on 30 November 2026 against commit `46f2bbf` (report review, later merged as pull request #22). A second user, Ayşe (`ayse.report@example.com`), reported the seeded kilim. The admin token was the demo login.
+
+Request:
+
+```http
+POST /api/crafts/1/reports
+Authorization: Bearer <token from registering Ayşe>
+Content-Type: application/json
+
+{
+  "reason": "Wrong or misleading information",
+  "details": "The size on this kilim looks wrong."
+}
+```
+
+Response `201`:
+
+```json
+{
+  "id": 1,
+  "craft_id": 1,
+  "reason": "Wrong or misleading information",
+  "details": "The size on this kilim looks wrong.",
+  "created_at": "2026-11-30T09:15:40.125510"
+}
+```
+
+`GET /api/admin/reports` as the demo account then returned one row. The reporter's email is not in it:
+
+```json
+{
+  "id": 1,
+  "craft_id": 1,
+  "craft_title": "Hand-woven Yörük kilim",
+  "craft_status": "published",
+  "reporter_name": "Ayşe",
+  "reason": "Wrong or misleading information",
+  "details": "The size on this kilim looks wrong.",
+  "created_at": "2026-11-30T09:15:40.125510"
+}
+```
+
+`POST /api/admin/reports/1/hide` as that admin returned `200`:
+
+```json
+{
+  "id": 1,
+  "title": "Hand-woven Yörük kilim",
+  "status": "hidden",
+  "author_name": "Atakan İ."
+}
+```
+
+Hide deletes the open report rows and sets `crafts.status` to `hidden`. Dismiss would have deleted only that report and left the post published. A non-admin calling the admin routes gets 403. Those paths are in `backend/tests/test_reports.py`.
