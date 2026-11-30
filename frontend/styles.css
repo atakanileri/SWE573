@@ -51,15 +51,6 @@ nav { display: flex; align-items: center; flex-wrap: wrap; }
   padding: 7px 14px;
   border-radius: 4px;
 }
-.counter {
-  border: 1px solid #c0582b;
-  background: #fff;
-  color: #c0582b;
-  border-radius: 14px;
-  padding: 6px 12px;
-  font-weight: bold;
-}
-.counter:hover { background: #c0582b; color: #fff; }
 
 .um { position: relative; }
 .menu {
@@ -402,7 +393,6 @@ main.form h2 { font-size: 16px; margin: 22px 0 8px; }
   font: inherit;
 }
 .landing .b.pri { width: 100%; margin: 10px 0; }
-.landing .counter { margin-top: 16px; }
 .banner-err { color: #c0582b; font-size: 13px; }
 .link {
   color: #c0582b;
