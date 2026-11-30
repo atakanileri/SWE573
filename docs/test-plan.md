@@ -81,21 +81,21 @@ The story: someone looks up a kilim, saves an unfinished post, finishes it, a se
 
 | # | Steps | What I expect | Result |
 |---|---|---|---|
-| 1 | Open the site in a private window, logged out. | A login card. The feed of crafts is not on the page. The counter button is there. | _(fill in)_ |
-| 2 | Log in as `atakan@example.com` / `password`. | The masonry feed. "Hand-woven Yörük kilim" is among the cards. | _(fill in)_ |
-| 3 | Open that kilim. | Title, description, backstory, tags, and the location text. The picture area is the grey placeholder. The location drawing is the grey grid and a pin. | _(fill in)_ |
-| 4 | Search for `wool`. | Published textile posts. A draft, if you already made one, does not show up here. | _(fill in)_ |
-| 5 | Favorite the kilim, open Favorites, then favorite it again. | It appears under Favorites, then leaves that list. | _(fill in)_ |
-| 6 | + New Craft. Type only a title, for example "Child's woven belt". Save as Draft. | It is under My drafts. Browse does not show it. | _(fill in)_ |
-| 7 | Open that draft, Edit, fill the required fields (description, category Textiles, tag wool, dimensions, colors, tools, backstory, location). Publish. | It leaves My drafts and shows up in the feed. | _(fill in)_ |
-| 8 | Try to publish a new post with the location left empty. | The form rejects it. The post is not in the feed. | _(fill in)_ |
-| 9 | Log out. Register a second account. From New Craft, propose a tag such as `copper`. | It does not appear as a chip you can pick. | _(fill in)_ |
-| 10 | Log out, log in as the demo account, open Proposals, Approve that tag. | The tag can be picked on a new post. | _(fill in)_ |
-| 11 | As the second account, open a published post, click Report, pick a reason, write a sentence, submit. Try to report that same post again. | The first report submits. The second is refused while the first is still open. | _(fill in)_ |
-| 12 | Log in as the demo account and open Reports in the account menu. | The report is in the open list, with the post title and the reporter's name. There is no email address. | _(fill in)_ |
-| 13 | Dismiss that report. Report the post again as the second account, then as the admin choose Hide post. | Dismiss leaves the post in the feed. Hide takes it out of Browse and Search. It shows under Hidden posts. | _(fill in)_ |
-| 14 | Restore the hidden post, then (on a post you can afford to lose, or after hiding again) Delete. | Restore puts it back in the feed. Delete removes it. | _(fill in)_ |
-| 15 | Log out. | The feed is gone. The login card is back. | _(fill in)_ |
-| 16 | Narrow the window to a phone width, or open it on a phone. | The grid goes to one column and the form stacks. Note anything that overflows. | _(fill in)_ |
+| 1 | Open the site in a private window, logged out. | A login card. The feed of crafts is not on the page. The counter button is there. | PASS |
+| 2 | Log in as `atakan@example.com` / `password`. | The masonry feed. "Hand-woven Yörük kilim" is among the cards. | PASS |
+| 3 | Open that kilim. | Title, description, backstory, tags, and the location text. The picture area is the grey placeholder. The location drawing is the grey grid and a pin. | PASS |
+| 4 | Search for `wool`. | Published textile posts. A draft, if you already made one, does not show up here. | PASS |
+| 5 | Favorite the kilim, open Favorites, then favorite it again. | It appears under Favorites, then leaves that list. | PASS |
+| 6 | + New Craft. Type only a title, for example "Child's woven belt". Save as Draft. | It is under My drafts. Browse does not show it. | PASS |
+| 7 | Open that draft, Edit, fill the required fields (description, category Textiles, tag wool, dimensions, colors, tools, backstory, location). Publish. | It leaves My drafts and shows up in the feed. | PASS |
+| 8 | Try to publish a new post with the location left empty. | The form rejects it. The post is not in the feed. | PASS |
+| 9 | Log out. Register a second account. From New Craft, propose a tag such as `copper`. | It does not appear as a chip you can pick. | PASS |
+| 10 | Log out, log in as the demo account, open Proposals, Approve that tag. | The tag can be picked on a new post. | PASS |
+| 11 | As the second account, open a published post, click Report, pick a reason, write a sentence, submit. Try to report that same post again. | The first report submits. The second is refused while the first is still open. | PASS |
+| 12 | Log in as the demo account and open Reports in the account menu. | The report is in the open list, with the post title and the reporter's name. There is no email address. | PASS |
+| 13 | Dismiss that report. Report the post again as the second account, then as the admin choose Hide post. | Dismiss leaves the post in the feed. Hide takes it out of Browse and Search. It shows under Hidden posts. | PASS |
+| 14 | Restore the hidden post, then (on a post you can afford to lose, or after hiding again) Delete. | Restore puts it back in the feed. Delete removes it. | PASS |
+| 15 | Log out. | The feed is gone. The login card is back. | PASS |
+| 16 | Narrow the window to a phone width, or open it on a phone. | The grid goes to one column and the form stacks. Note anything that overflows. | PASS |
 
 If a step fails, write what you saw in Result. Steps 12 to 14 need the deploy of pull request #22. Until the live site lists `/api/admin/reports`, those steps will not be there. Issue #17 (analytics) and #18 (a real map) are still expected to be missing.
