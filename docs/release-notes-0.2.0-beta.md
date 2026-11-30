@@ -1,7 +1,5 @@
 # 0.2.0-beta
 
-Suggested description for the GitHub pre-release. Tag: `milestone-2`. Mark it as a pre-release.
-
 Live site: <https://indigenous-crafts-69l9.onrender.com>
 Swagger: <https://indigenous-crafts-69l9.onrender.com/docs>
 Test login: `atakan@example.com` / `password` (this account is the admin)
