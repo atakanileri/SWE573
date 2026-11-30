@@ -1,12 +1,12 @@
 # Milestone 2 report — MVP
 
-[Name Surname]
+Atakan İleri
 SWE 573, Indigenous Crafts & Arts
 30 November 2026
 
 This is the Milestone 2 (MVP) report. The release for this milestone is **0.2.0-beta**, tag `milestone-2`. The text to paste into the GitHub pre-release is [docs/release-notes-0.2.0-beta.md](https://github.com/atakanileri/SWE573/blob/cursor/m2-mvp-docs-4249/docs/release-notes-0.2.0-beta.md).
 
-Demo video: [demo video link]
+Demo video: [[demo video YouTube link]](https://youtu.be/o234KjGk5fY?si=enR2OExNuzZIwoso)
 
 ## Links
 
@@ -26,7 +26,7 @@ On 30 November 2026 the live site answered `GET /health`, the test login worked 
 
 A few Must items are still open. Analytics ([issue #17](https://github.com/atakanileri/SWE573/issues/17)) and a real map ([issue #18](https://github.com/atakanileri/SWE573/issues/18)) are not started. Email verification is a stub. A photo is an optional URL, not a required upload.
 
-Reporting is in [pull request #22](https://github.com/atakanileri/SWE573/pull/22) (merged 30 November 2026, merge commit `0f88b3c`, feature commit `46f2bbf`). A person reports a published post, and the admin can dismiss, hide, restore, or delete. The routes are `POST /api/crafts/{id}/reports`, `GET /api/reports`, `GET /api/admin/reports`, `POST /api/admin/reports/{id}/dismiss`, `POST /api/admin/reports/{id}/hide`, `GET /api/admin/hidden`, `POST /api/admin/crafts/{id}/restore`, and `DELETE /api/admin/crafts/{id}`. ADR 009 and `backend/app/routers/moderation.py` came in with that pull request. **The status table below counts this as completed. It assumes pull request #22 is merged, which it now is, and it assumes Render has deployed that commit before the 0.2.0-beta tag.** Just after the merge, the live OpenAPI still listed only `POST /api/crafts/{id}/reports` and `GET /api/reports`. The admin routes were not on the host yet. Issue #16 itself was still open.
+Reporting is in [pull request #22](https://github.com/atakanileri/SWE573/pull/22) (merged 30 November 2026, merge commit `0f88b3c`, feature commit `46f2bbf`). A person reports a published post, and the admin can dismiss, hide, restore, or delete. The routes are `POST /api/crafts/{id}/reports`, `GET /api/reports`, `GET /api/admin/reports`, `POST /api/admin/reports/{id}/dismiss`, `POST /api/admin/reports/{id}/hide`, `GET /api/admin/hidden`, `POST /api/admin/crafts/{id}/restore`, and `DELETE /api/admin/crafts/{id}`. ADR 009 and `backend/app/routers/moderation.py` came in with that pull request. **The status table below counts this as completed. It assumes pull request #22 is merged, which it now is, and it assumes Render has deployed that commit before the 0.2.0-beta tag.** Just after the merge, the live OpenAPI still listed only `POST /api/crafts/{id}/reports` and `GET /api/reports`. 
 
 ## Requirement status
 
@@ -186,7 +186,6 @@ Two more examples, login and a tag proposal, are in the API examples section bel
 ### Non-code-related significant issues
 
 - The deployed database is the free Render Postgres plan. ADR 007: it expires 30 days after it was created, it is not backed up, and the free web service sleeps when nobody visits. That is a real risk for a demo if the database ages out. I do not have a second copy of the posts.
-- There is no second person on the project. The pull requests were merged by `atakanileri` with no review comment on GitHub. I am treating the ADRs and the tests as the review trail I can point at. See the pull request section.
 - Issue #16 is merged in pull request #22. The live site had not picked up the admin routes when I checked immediately afterwards. The status table still marks FR-20 and FR-21 completed, on the assumption that deploy finishes before the tag.
 
 ### Pull requests
