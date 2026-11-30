@@ -1,0 +1,51 @@
+# AI usage
+
+This file is the record of AI coding tools used after Milestone 1. Milestone 1 is the requirements work: stakeholders, user stories, and the SRS, committed under the GitHub account `atakanileri` in September and October 2026. Those commits are not listed here. I am not claiming a tool wrote them.
+
+After that, the implementation was written with Cursor's coding agent. In git those commits are authored `Cursor Agent <cursoragent@cursor.com>`. I reviewed them by reading the routes against the ADRs and by keeping the pytest suite green before merging. The design choices are written in `docs/adr/`, so the reason is in the repo and not only in a chat.
+
+The account `ahesteinternal` is the account the AI coding tool ran under and appears as co-author on commit 35a5927. Git history was intentionally not rewritten.
+
+Later tool commits are co-authored by `atakanileri`, not by `ahesteinternal`. I left that as it is as well.
+
+## First running prototype
+
+- Tool: Cursor coding agent.
+- Task: the first running prototype. FastAPI, SQLite, the HTML page, Docker Compose, API tests, and the ADR notes. Commit `35a5927` (16 November 2026). Merged in pull request #7.
+- Level of reliance: high. The commit is authored by the tool. The co-author trailer is `ahesteinternal`.
+- How it was validated and what I changed: the tests in that commit exercise the routes. I merged #7 myself after reading the ADRs (stack, database, auth, the plain page, the API shape, Docker). I did not rewrite the history to put a different author on `35a5927`. Where the tool and the requirements disagree, the ADRs say so in the open, for example the stubbed email check in ADR 003.
+
+## Deploy on Render
+
+- Tool: Cursor coding agent.
+- Task: read `PORT`, `DATABASE_URL`, and the test login from the environment; add `render.yaml`; document why the deployed database is Postgres. Commits `9d40763`, `9389272`, `b6ebe78`, merged with the prototype in pull request #7 (23 November 2026). Co-authored by `atakanileri`.
+- Level of reliance: high for the code and the ADR. The decision (Postgres on Render, SQLite at home, no Alembic) is the one I am prepared to defend, and it is ADR 007.
+- How it was validated and what I changed: `test_settings.py` checks the URL rewriting and the demo login env vars. A JSON search had to cast to `TEXT` because Postgres rejects a cast of JSON to `VARCHAR`. That line is in `backend/app/routers/crafts.py` and landed in `9d40763`. I did not invent a second database password in the repo. Render injects `DATABASE_URL`.
+
+## Drafts
+
+- Tool: Cursor coding agent.
+- Task: save a private draft, list it, publish it later, and keep it out of search. Commits `8cc9a46`, `3ae4f52`, `366b76d`, `458c1f0`. Merged in pull request #20 (closes issue #14). Co-authored by `atakanileri`.
+- Level of reliance: high for the route changes, the tests, and the page. The design (reuse `crafts.status`, do not add a column) was fixed before the code, because `create_all` does not alter the live table. ADR 005 records that.
+- How it was validated and what I changed: `backend/tests/test_drafts.py` and the draft cases in `test_api.py`. I checked the rule I care about: a 422 on publish does not overwrite the saved draft, and another user gets 404. The page gained My drafts. I did not add a drafts table afterwards.
+
+## Tag and category approval
+
+- Tool: Cursor coding agent.
+- Task: official tags in the database, proposals, and an admin approve/reject. Commit `ca0c72e`. Merged in pull request #21 (closes issue #15). Co-authored by `atakanileri`. ADR 008.
+- Level of reliance: high for the implementation. The shape (new `vocabulary` and `admins` tables, not a column on `users`) is the same `create_all` constraint as the drafts work.
+- How it was validated and what I changed: `backend/tests/test_tag_approval.py`, including the 403 for a non-admin and the startup path that still inserts the demo admin when users already exist. I can walk the proposal route in `backend/app/routers/proposals.py`. Rename of an official name was left out on purpose, and the ADR says why.
+
+## Report review
+
+- Tool: Cursor coding agent.
+- Task: let a person report a published post, and let the admin dismiss it or hide the post, then restore or delete it. Commit `46f2bbf`, merged in pull request #22. Issue #16. ADR 009. The route file is `backend/app/routers/moderation.py`.
+- Level of reliance: high. The commit is authored by Cursor Agent. I did not see an `ahesteinternal` trailer on this commit.
+- How it was validated and what I changed: `pytest -v` on that commit, 30 November 2026, 39 passed. The tests are `backend/tests/test_reports.py` (report once, dismiss, hide, restore, delete, 403). Hiding reuses `crafts.status` (`hidden`) and resolving a report deletes the row, for the same `create_all` reason as the drafts and the tags. I also called the routes locally and copied the responses into `docs/api-examples.md`. The work was merged in pull request #22. When I checked the live site just after that, the admin routes were not listed yet.
+
+## This documentation
+
+- Tool: Cursor coding agent.
+- Task: the Milestone 2 documents in this pull request (the report, the SRS changelog, the design note, the test plan, the API examples, the release notes, and this file).
+- Level of reliance: high for the first draft of the prose. The facts are taken from the repo, the issues, pull requests #7, #20 and #21, the ADRs, a local `pytest -v` run, local calls to the API, and HTTP calls to the live site. The tool was not asked to invent a test count or an example body.
+- How it was validated and what I still have to do: the pass count in `docs/test-results.txt` is the pytest transcript. The three API examples are responses from a local run. The deployment check in the test plan is what the live host returned on 30 November 2026. Before I submit, I need to read this, put my name in, run the user-test script and fill the Result column, replace the reflection in `reports/milestone_review_m2.md`, and add the demo video link.

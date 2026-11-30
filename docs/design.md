@@ -1,0 +1,94 @@
+# Design — Milestone 2
+
+This is the design of the system as it runs for the 0.2.0-beta release. It matches the code on `main`. The longer "why" notes are the ADRs in `docs/adr/`. The folder-by-folder guide is still `docs/prototype-guide.md`.
+
+Diagrams are separate files, so this page only links to them:
+
+- [Components](diagrams/architecture.md)
+- [Tables](diagrams/data-model.md)
+
+The screen layout follows the mockup image at `docs/mockup.png`.
+
+## Components
+
+One Python process does both jobs. FastAPI (`backend/app/main.py`) serves the HTML page and the JSON API. The browser calls `/api/...` on the same origin, so there is no second server and no CORS setup. That choice is ADR 001 and ADR 004.
+
+The page is three files in `frontend/`: `index.html`, `styles.css`, and `app.js`. There is no frontend build. `app.js` keeps the login token in `localStorage` and sends it as `Authorization: Bearer ...`.
+
+The API is split by topic under `backend/app/routers/`:
+
+- `auth_routes.py` — register, login, logout, who am I
+- `crafts.py` — the feed, one post, create, update, delete, favorite, report
+- `proposals.py` — propose a tag or category, approve, reject
+- `counter.py` — the orange button that proves a click reached the database
+- `health.py` — `GET /health`
+
+SQLAlchemy sits between those routes and the database (`backend/app/database.py`, `backend/app/models.py`). Pydantic models in `schemas.py` are the JSON that `/docs` shows. A craft response has `author_name`. It does not have the author's email.
+
+Docker is the way to start that one process. Compose is a single service and a SQLite file on a volume (ADR 006). Render runs the same image and points `DATABASE_URL` at Postgres (ADR 007).
+
+## Data model
+
+The tables are `users`, `sessions`, `crafts`, `favorites`, `reports`, `vocabulary`, `admins`, and `counter`. The picture is in [the data model diagram](diagrams/data-model.md).
+
+A person has an email, a display name, and a password hash. `email_verified` is a column so login has a flag to check. Register sets it to true immediately. There is no mail server. ADR 003 describes that stub.
+
+A session row is the login token and an expiry (7 days). Logout deletes the row.
+
+A craft stores the post: title, description, category, tags (JSON), dimensions, colors, tools, backstory, optional note, location text, optional latitude and longitude, optional image URL, and `status`.
+
+### Drafts use the status field that was already there
+
+`status` is `published`, `draft`, or `hidden`. A draft is the same `crafts` row before it is published. A hidden post is one an admin took out of the feed after a report. There is no drafts table and no extra column. Search, the public feed, and the category and tag filters skip drafts and hidden posts. The author lists drafts with `mine=true` and `status=draft`. Publishing is a PUT of that same id. If the required fields are still missing, the response is 422 and the saved draft is left as it was. The author cannot PUT a hidden post back to published. Restore is an admin route.
+
+ADR 005, in the follow-up for issue #14, records why a draft stayed a status value. ADR 009 records the same choice for `hidden`.
+
+### Reports reuse the row, and hide reuses status
+
+An open report is a row in `reports`. That table has been in the database since the prototype. It has no status column, because `create_all` would not add one on Render. Dismiss deletes that one row and leaves the post published. Hide sets `crafts.status` to `hidden` and deletes every open report on that post. One person can have one open report on a post. A second is 409. The route does that check. A unique constraint is declared for a brand-new database. `create_all` will not add the constraint to the table that is already on Render, so the route check is the one that matters there.
+
+The admin routes live in `backend/app/routers/moderation.py`:
+
+- `GET /api/admin/reports`
+- `POST /api/admin/reports/{id}/dismiss`
+- `POST /api/admin/reports/{id}/hide`
+- `GET /api/admin/hidden`
+- `POST /api/admin/crafts/{id}/restore`
+- `DELETE /api/admin/crafts/{id}`
+
+Filing a report is still `POST /api/crafts/{id}/reports`. Listing your own is `GET /api/reports`. Anyone who is not an admin gets 403 on the admin routes. The demo account is the admin.
+
+This is issue #16, merged in pull request #22 (feature commit `46f2bbf`), ADR 009. The milestone report marks it completed and assumes the live site is serving that commit before the release tag. Just after the merge, the public OpenAPI did not list the admin routes yet.
+
+### Tags and admins are new tables
+
+Categories and tags are rows in `vocabulary`. `kind` is `category` or `tag`. `status` is `official`, `pending`, or `rejected`. `name_key` is the lowercase form, so "Pottery" and "pottery" cannot both exist. The craft still stores the chosen name as text. Approving a proposal does not alter `crafts`.
+
+Who is an admin is a row in `admins`, one per user. The demo account gets that row on startup. Register does not make someone an admin.
+
+ADR 008 is the note for issue #15.
+
+## Why features add a table or reuse a field
+
+Startup creates tables with SQLAlchemy `create_all`. That creates a table that is missing. It does not add a column to a table that already exists. The live site is Render Postgres, and that database already has `users` and `crafts` from the first deploy.
+
+So a new column, such as a `role` on `users` or a new flag on `crafts`, would show up in a fresh SQLite file and would stay missing on the deployed database until someone dropped it. The rule for this release is: a new idea is a new table, or it reuses a column that is already there. Drafts reused `status`. Tags and the admin flag are new tables. `constants.py` is only the starter list copied into `vocabulary` when a name is missing. The same startup step makes sure the demo account has an `admins` row, including when the sample crafts are not inserted again.
+
+`database.py` says the same thing at the top of the file. ADR 007 is where the deploy decision is written, including the choice not to add Alembic yet. Deleting the local file, or the Render database, is how a real column change would be applied while the data is still sample data.
+
+## What a publish does
+
+`docs/prototype-guide.md` walks a click down to the database. The short version: the form sends `POST /api/crafts`, FastAPI checks the JSON shape, `get_current_user` loads the session, `check_rules` checks the official names and the required fields, then the row is committed. The photo is a URL and it is optional in this code. An empty URL means the page shows the grey placeholder from the mockup.
+
+## What this design leaves out
+
+These are still requirements, and they are not in this design as built features:
+
+- A real map. The post page draws the mockup's grey grid and a pin. Issue #18.
+- Traffic numbers. Issue #17. The counter table is a demo button, not analytics.
+- Email verification and password reset. ADR 003.
+- A required photo upload. The column is a URL.
+- Scheduled database backups. ADR 006 and ADR 007.
+- Renaming or deleting an official tag. Posts already store the text. ADR 008.
+
+Example requests and responses for login, creating a craft, and proposing a tag are in `docs/api-examples.md`.

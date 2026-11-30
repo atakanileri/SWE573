@@ -103,8 +103,20 @@ Users need an account to see content on the site. This was decided in `stakehold
 
 ## 6. Open questions
 
-- The tech stack isn't decided yet (issue #5). The database could be MySQL, PostgreSQL or MongoDB (issue #6).
-- Is a specific framework, such as Django, allowed or expected for the course?
-- What exactly should "traffic/analytics" include?
-- Should the exact location be shown on the map, or a rough area?
-- Do user-proposed tags and categories always need approval? The notes say they "may" need it.
+These are still open. Decisions made for the MVP are in the changelog below.
+
+- What exactly should "traffic/analytics" include? Issue #17.
+- Should the map show the exact location, or a rough area? Issue #18. A location is still required to publish (FR-07). The map itself is not built.
+
+## 7. Changelog since Milestone 1
+
+The tables above are the Milestone 1 requirements, including the photo rule (FR-23), which was added while the requirements were being written. They have not been rewritten so that a missing feature disappears from the list. What each one actually does in the running site is in `reports/m2_ileri.md`.
+
+Two questions from the Milestone 1 list are decided:
+
+- The stack is Python and FastAPI, a plain HTML page, SQLite on a local machine and in Docker Compose, and Postgres on the deployed site. Issues #5 and #6 are closed. The notes are `docs/adr/001-stack.md`, `docs/adr/002-database.md`, and `docs/adr/007-deploy.md`. Django was considered. The prototype stayed with FastAPI because the API and the `/docs` page were the point of the first version (ADR 001).
+- User-proposed tags and categories need an admin to approve them. The stakeholder notes said they "may" need approval. That is the rule now. Issue #15, `docs/adr/008-tag-approval.md`.
+
+FR-23 is still a Must. The running site stores an optional image URL and does not require a photo. That gap is recorded in the milestone report. It is not a change to the requirement.
+
+Report review (FR-20 and FR-21) did not change the wording here either. The implementation reuses `crafts.status` (`hidden`) and deletes a report row when it is resolved, because `create_all` will not add a column on the live database. That decision is ADR 009, merged in pull request #22.
