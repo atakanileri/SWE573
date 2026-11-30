@@ -69,9 +69,9 @@ class Craft(Base):
     latitude: Mapped[float | None] = mapped_column(Float, nullable=True)
     longitude: Mapped[float | None] = mapped_column(Float, nullable=True)
     # "published" shows up in the feed. "draft" is the same row before it is
-    # published, and only the author can see it. No second table and no extra
-    # column: Render builds tables with create_all, which does not alter a
-    # table that already exists. status was already there from the prototype.
+    # published, and only the author can see it. "hidden" is a published post
+    # an admin took out of the feed after a report. No extra column: status
+    # was already there. See docs/adr/009-reports.md.
     status: Mapped[str] = mapped_column(String(20), default="published", index=True)
     # How tall the grey placeholder is, in pixels. Seeded posts use the
     # heights from the mockup so the masonry grid looks similar. New posts
@@ -93,7 +93,21 @@ class Favorite(Base):
 
 
 class Report(Base):
+    """One open report on a published post.
+
+    There is no status column. This table has been in the database since
+    the prototype, and create_all does not add a column to a table that
+    already exists. An open report is a row. Dismiss or hide deletes the
+    row. Hiding the post reuses crafts.status ("hidden"). See
+    docs/adr/009-reports.md.
+
+    One person, one open report per post. The route checks that. The
+    unique constraint is only created when the table is new, so the route
+    check is the one that also works on the deployed database.
+    """
+
     __tablename__ = "reports"
+    __table_args__ = (UniqueConstraint("reporter_id", "craft_id", name="uq_open_report"),)
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     craft_id: Mapped[int] = mapped_column(ForeignKey("crafts.id"), index=True)
