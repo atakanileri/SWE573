@@ -802,19 +802,50 @@ main.form h2 {
 
 .hide { display: none !important; }
 
-/* Admin traffic. A table and a bar made from a width. No chart library. */
-.analytics { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 14px; }
-.analytics th, .analytics td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
-.analytics th { font-size: 12px; color: var(--walnut); font-weight: 500; }
-.abar-track { display: block; height: 8px; margin-top: 6px; background: var(--line); border-radius: 999px; max-width: 120px; }
-.abar { display: block; height: 8px; background: var(--clay); border-radius: 999px; }
-
 .card, .chip, .b, .navlink {
   transition: background 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .card, .chip, .b, .navlink { transition: none; }
+}
+
+/* Admin traffic. A table and a bar made from a width. No chart library.
+   Same markup as the analytics page. Colours come from the museum variables. */
+.analytics {
+  width: 100%;
+  margin-top: 8px;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.analytics th,
+.analytics td {
+  padding: 10px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+.analytics thead th {
+  color: var(--walnut);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.analytics tbody th { color: var(--ink); font-weight: 500; }
+.abar-track {
+  display: block;
+  height: 8px;
+  max-width: 120px;
+  margin-top: 6px;
+  border-radius: 999px;
+  background: #efe6d6;
+}
+.abar {
+  display: block;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--clay);
 }
 
 /* Narrow screens — two columns, then one. Same breakpoints as before. */
@@ -849,6 +880,8 @@ main.form h2 {
   select,
   textarea { font-size: 16px; }
 
+  .analytics th, .analytics td { padding: 8px 6px; }
+  .abar-track { max-width: 72px; }
   .propose { flex-wrap: wrap; }
   .actions { align-items: stretch; }
   .actions > div { display: flex; flex-direction: column; gap: 8px; }
