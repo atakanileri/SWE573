@@ -8,7 +8,7 @@ This repo is the assignment for the class with the code SWE573 (Software Develop
 
 The site is a working version of the Indigenous Crafts & Arts website. People log in, browse a masonry feed of crafts, open a post, publish a new one, or save a draft and publish it later. They can propose a tag or category, and the demo account can approve it. There is a FastAPI backend, a database (SQLite on your machine, Postgres on the deployed site), and a plain HTML page that calls the API.
 
-Some requirements are still missing: traffic numbers, real email verification, photo upload, and a real map. People can report a published post, and the demo account can dismiss the report or hide the post. `docs/prototype-guide.md` explains what is here and what is not, and `docs/adr/` is where I wrote down why I picked this stack.
+Some requirements are still missing: traffic numbers, real email verification, and a real map. People can report a published post, and the demo account can dismiss the report or hide the post. `docs/prototype-guide.md` explains what is here and what is not, and `docs/adr/` is where I wrote down why I picked this stack.
 
 The public site is deployed on Render, at the address above. Local Docker Compose still uses SQLite. Why the deployed database is Postgres is in `docs/adr/007-deploy.md`.
 
@@ -95,10 +95,10 @@ Log in as `atakan@example.com` / `password`.
 
 1. Click **+ New Craft**, type a title, leave the other fields empty, and click **Save as Draft**.
 2. Open **My drafts** in the header, or under your name. The post is there. **Browse** and **Search** do not show it. A second account does not see it either.
-3. Open the draft and click **Edit**. Fill in the required fields (description, category, at least one tag, dimensions, colors, tools, backstory, and location) and click **Publish**.
-4. It leaves **My drafts** and shows up at the top of the feed.
+3. Open the draft and click **Edit**. Fill in the required fields (description, category, at least one tag, dimensions, colors, tools, backstory, location, and at least one photo) and click **Publish**.
+4. It leaves **My drafts** and shows up at the top of the feed. The first photo is the cover on the card. The post shows the rest. Hover a photo to magnify it.
 
-Publishing with one of those fields still empty is rejected, and the draft stays private. The photo link stays optional.
+Publishing with one of those fields still empty is rejected, and the draft stays private. A draft can be saved with no photo. A photo link is optional and is only shown when the post has no uploaded photo.
 
 ## Try a report
 
