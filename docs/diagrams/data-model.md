@@ -10,8 +10,12 @@ erDiagram
   users ||--o{ vocabulary : "may propose"
   users ||--o{ favorites : marks
   users ||--o{ reports : files
+  users ||--o{ craft_stories : writes
+  users ||--o{ craft_comments : writes
   crafts ||--o{ favorites : "saved on"
   crafts ||--o{ reports : "filed on"
+  crafts ||--o{ craft_stories : "stories on"
+  crafts ||--o{ craft_comments : "comments on"
 
   users {
     int id
@@ -49,6 +53,18 @@ erDiagram
     string reason
     string details
   }
+  craft_stories {
+    int craft_id
+    int author_id
+    string body
+    datetime created_at
+  }
+  craft_comments {
+    int craft_id
+    int author_id
+    string body
+    datetime created_at
+  }
   counter {
     int id
     int value
@@ -56,3 +72,5 @@ erDiagram
 ```
 
 `crafts.status` is `published`, `draft`, or `hidden`. A draft is that field on the same row, and so is a post an admin has hidden. `vocabulary.status` is `official`, `pending`, or `rejected`. The counter is a single row (id 1) for the orange API button. It is not site analytics. An open report is a row in `reports`. Dismissing or hiding deletes the row. There is no status column on `reports`.
+
+`craft_stories` and `craft_comments` are flat lists on a published post. A story is one person's own experience with that craft, or a similar one. A comment is an ordinary note. Neither table has a parent id, so there are no replies. The author's backstory stays a column on `crafts`. Deleting the post deletes the rows in both tables. ADR 010.

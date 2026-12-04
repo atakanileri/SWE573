@@ -49,3 +49,10 @@ Later tool commits are co-authored by `atakanileri`, not by `ahesteinternal`. I 
 - Task: the Milestone 2 documents in this pull request (the report, the SRS changelog, the design note, the test plan, the API examples, the release notes, and this file).
 - Level of reliance: high for the first draft of the prose. The facts are taken from the repo, the issues, pull requests #7, #20 and #21, the ADRs, a local `pytest -v` run, local calls to the API, and HTTP calls to the live site. The tool was not asked to invent a test count or an example body.
 - How it was validated and what I still have to do: the pass count in `docs/test-results.txt` is the pytest transcript. The three API examples are responses from a local run. The deployment check in the test plan is what the live host returned on 30 November 2026. Before I submit, I need to read this, put my name in, run the user-test script and fill the Result column, replace the reflection in `reports/milestone_review_m2.md`, and add the demo video link.
+
+## Stories and comments on a post
+
+- Tool: Cursor cloud agent.
+- Task: issue #28. On a published post, two flat lists. A story is a logged-in user's own experience with the same craft or a similar one. A comment is an ordinary note. Neither one is the author's backstory, and neither one has replies. New tables `craft_stories` and `craft_comments`, so `create_all` creates them. The writer can delete their own entry. An admin can delete any.
+- Level of reliance: major generation. The cloud agent wrote the routes, the section on the post page, the tests, ADR 010, and this note.
+- How it was validated and what I changed: I review this before merging. The tests I expect to walk are `backend/tests/test_stories_comments.py`: create, list newest first, delete my own, cannot delete someone else's, an admin can delete, a missing token is 401, empty text is 422. The backstory field is not written by these routes. The reason for two new tables is ADR 010. Where I disagree with the agent after that review, I change the code and I say so here.

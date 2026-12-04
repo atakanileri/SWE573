@@ -19,6 +19,7 @@ The API is split by topic under `backend/app/routers/`:
 
 - `auth_routes.py` — register, login, logout, who am I
 - `crafts.py` — the feed, one post, create, update, delete, favorite, report
+- `contributions.py` — stories and comments on a published post
 - `proposals.py` — propose a tag or category, approve, reject
 - `counter.py` — the orange button that proves a click reached the database
 - `health.py` — `GET /health`
@@ -29,7 +30,7 @@ Docker is the way to start that one process. Compose is a single service and a S
 
 ## Data model
 
-The tables are `users`, `sessions`, `crafts`, `favorites`, `reports`, `vocabulary`, `admins`, and `counter`. The picture is in [the data model diagram](diagrams/data-model.md).
+The tables are `users`, `sessions`, `crafts`, `favorites`, `reports`, `craft_stories`, `craft_comments`, `vocabulary`, `admins`, and `counter`. The picture is in [the data model diagram](diagrams/data-model.md).
 
 A person has an email, a display name, and a password hash. `email_verified` is a column so login has a flag to check. Register sets it to true immediately. There is no mail server. ADR 003 describes that stub.
 
@@ -67,6 +68,14 @@ Categories and tags are rows in `vocabulary`. `kind` is `category` or `tag`. `st
 Who is an admin is a row in `admins`, one per user. The demo account gets that row on startup. Register does not make someone an admin.
 
 ADR 008 is the note for issue #15.
+
+### Stories and comments are two new tables
+
+On a published post, a logged-in person can add a story or a comment. A story is their own experience with that craft, or a similar one. A comment is an ordinary note. The author's backstory stays the `backstory` column on `crafts`. It is still required to publish, and these routes do not write it.
+
+The rows live in `craft_stories` and `craft_comments`. Each row is `craft_id`, `author_id`, `body`, and `created_at`. There is no parent id, so neither list has replies. The lists are newest first. The person who wrote a row can delete it. An admin can delete any. A draft does not take stories or comments.
+
+These are new tables on purpose. `create_all` creates a table that is missing. It would not add a column on `crafts` on the Render database. ADR 010 is the note for issue #28. The routes are in `backend/app/routers/contributions.py`.
 
 ## Why features add a table or reuse a field
 

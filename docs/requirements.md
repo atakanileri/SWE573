@@ -69,6 +69,9 @@ Users need an account to see content on the site. This was decided in `stakehold
 | ID | Requirement | Priority |
 |---|---|---|
 | FR-19 | Users can like or favorite posts. | Could |
+| FR-24 | On a published post, logged-in users can add a story: their own experience with the same craft or a similar one. Stories are a flat list. They are not the author's backstory, and they have no replies. | Should |
+| FR-25 | On a published post, logged-in users can add a comment. Comments are a separate flat list from stories, with no replies. | Should |
+| FR-26 | The person who wrote a story or a comment can delete it. An admin can delete any story or comment. | Should |
 
 ### Reporting and moderation
 
@@ -120,3 +123,5 @@ Two questions from the Milestone 1 list are decided:
 FR-23 is still a Must. The running site stores an optional image URL and does not require a photo. That gap is recorded in the milestone report. It is not a change to the requirement.
 
 Report review (FR-20 and FR-21) did not change the wording here either. The implementation reuses `crafts.status` (`hidden`) and deletes a report row when it is resolved, because `create_all` will not add a column on the live database. That decision is ADR 009, merged in pull request #22.
+
+Stories and comments (FR-24, FR-25, FR-26) are issue #28. They are two new tables, `craft_stories` and `craft_comments`, because `create_all` creates a missing table and does not add a column. The author's backstory stays the required field on the craft (FR-06). A story is a logged-in user's own experience with the same or a similar craft, and the post's author can add one too. Comments are a second list. Neither list has replies. ADR 010 records that.

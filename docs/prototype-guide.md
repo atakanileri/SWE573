@@ -88,16 +88,22 @@ In `/docs`, click **Authorize** and paste the token from login (without the word
 | GET | `/api/crafts/{id}` | One post. A draft that isn't mine is a 404. |
 | POST | `/api/crafts` | Create a post. `status` is `published` or `draft`. A draft only needs a title. |
 | PUT | `/api/crafts/{id}` | Replace my post with a new copy of the fields. This is how a draft becomes published. If the required fields are missing, the response is 422 and the saved draft is left as it was. |
-| DELETE | `/api/crafts/{id}` | Delete my post, and its favorites and reports. |
+| DELETE | `/api/crafts/{id}` | Delete my post, and its favorites, reports, stories and comments. |
 | POST | `/api/crafts/{id}/favorite` | Favorite, or un-favorite if it was already on. |
 | POST | `/api/crafts/{id}/reports` | Body: `reason`, `details`. Both are required. One open report per person per post. A second one is 409. Only a published post can be reported. |
+| GET | `/api/crafts/{id}/stories` | Stories on a published post, newest first. A story is the writer's own experience. It is not the backstory. |
+| POST | `/api/crafts/{id}/stories` | Body: `body` (1–2000 characters, blank text rejected). Any logged-in user, including the author. Does not change the craft's backstory. |
+| DELETE | `/api/crafts/{id}/stories/{story_id}` | The writer, or an admin. Someone else's story is 403. |
+| GET | `/api/crafts/{id}/comments` | Comments on a published post, newest first. A separate list from stories. No replies. |
+| POST | `/api/crafts/{id}/comments` | Body: `body` (1–1000 characters, blank text rejected). Any logged-in user, including the author. |
+| DELETE | `/api/crafts/{id}/comments/{comment_id}` | The writer, or an admin. Someone else's comment is 403. |
 | GET | `/api/reports` | Open reports I have sent. Not the admin inbox. |
 | GET | `/api/admin/reports` | Admin only. Open reports, newest first. Anyone else gets 403. |
 | POST | `/api/admin/reports/{id}/dismiss` | Admin only. Deletes that report and leaves the post published. |
 | POST | `/api/admin/reports/{id}/hide` | Admin only. Sets the post's status to `hidden` and deletes every open report on it. The post leaves the feed. |
 | GET | `/api/admin/hidden` | Admin only. Posts that are currently hidden. |
 | POST | `/api/admin/crafts/{id}/restore` | Admin only. Sets a hidden post back to `published`. |
-| DELETE | `/api/admin/crafts/{id}` | Admin only. Deletes any post, plus its favorites and reports. |
+| DELETE | `/api/admin/crafts/{id}` | Admin only. Deletes any post, plus its favorites, reports, stories and comments. |
 | GET | `/api/proposals` | My proposals. An admin sees everyone's. `?status=pending` is the review queue. |
 | POST | `/api/proposals` | Body: `kind` (`tag` or `category`) and `name`. A normal user creates a pending row. An admin adds the name to the official list. A name that is already official is 409. |
 | POST | `/api/proposals/{id}/approve` | Admin only. The name becomes official and can be picked on a post. Anyone else gets 403. |
@@ -108,6 +114,8 @@ Publishing without a location (or without the other required fields) is a 422, a
 A pending tag or category is not official, so it cannot be saved on a post and it cannot be used as a filter. After approve, `GET /api/tags` or `GET /api/categories` includes it, and the form's chips reload from those routes.
 
 A hidden post is a craft whose `status` is `hidden`. That is the same column a draft uses. It is not a new column. The post is left out of Browse, Search, Favorites, and the author's own list. Opening it by id is a 404 unless the caller is an admin. ADR 009 explains why the report itself has no status column: an open report is a row, and resolving it deletes the row. Pull request #22 added this. The milestone report notes that the live site still has to deploy it.
+
+Stories and comments are only on a published post. A draft returns 400. They are two tables, not columns on `crafts`, so `create_all` creates them on the deployed database. A story does not change `backstory`. There is no parent id, so there are no replies. Both lists are newest first. ADR 010.
 
 ## How a request gets to the database
 
@@ -162,7 +170,7 @@ Or from `backend/`, with the dependencies installed:
 pytest -v
 ```
 
-`tests/conftest.py` points `DATABASE_URL` at a temporary file for each test and starts the app with FastAPI's TestClient, so the tests hit the real routes. They cover health, the counter, the docs page, login, the seeded feed, creating a post, the location rule, drafts (save an unfinished one, hide it from the feed and from search, edit it, reject a publish that is still incomplete, then publish it), edit/delete permissions, search, favorites, reports (file one, refuse a duplicate, admin list, dismiss, hide, restore, delete, and the 403), logout, and tag approval (propose, the 403 for a non-admin, approve, reject). `tests/test_drafts.py` is the draft file. `tests/test_tag_approval.py` is the tag file. `tests/test_reports.py` is the report file. The draft file also calls `check_rules` directly, which is the same check the routes use. On 30 November 2026 that suite was 39 passed. See `docs/test-results.txt`.
+`tests/conftest.py` points `DATABASE_URL` at a temporary file for each test and starts the app with FastAPI's TestClient, so the tests hit the real routes. They cover health, the counter, the docs page, login, the seeded feed, creating a post, the location rule, drafts (save an unfinished one, hide it from the feed and from search, edit it, reject a publish that is still incomplete, then publish it), edit/delete permissions, search, favorites, reports (file one, refuse a duplicate, admin list, dismiss, hide, restore, delete, and the 403), logout, and tag approval (propose, the 403 for a non-admin, approve, reject). `tests/test_drafts.py` is the draft file. `tests/test_tag_approval.py` is the tag file. `tests/test_reports.py` is the report file. `tests/test_stories_comments.py` is stories and comments (create, list newest first, delete your own, refuse someone else's, admin delete, anonymous 401, empty text 422). The draft file also calls `check_rules` directly, which is the same check the routes use. On 30 November 2026 that suite was 39 passed, before the story and comment tests. See `docs/test-results.txt`.
 
 ## Demo account
 
