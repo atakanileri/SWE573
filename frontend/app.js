@@ -161,9 +161,21 @@ function show(which) {
   $("vForm").className = which === "form" ? "" : "hide";
   $("vProposals").className = which === "proposals" ? "" : "hide";
   $("vReports").className = which === "reports" ? "" : "hide";
+  $("vAnalytics").className = which === "analytics" ? "" : "hide";
   $("vLanding").className = which === "landing" ? "" : "hide";
   $("hdr").className = which === "landing" ? "hide" : "";
   window.scrollTo(0, 0);
+}
+
+function recordVisit(path) {
+  // One row per view. The server stores the page name and the time.
+  // It does not store an IP address. A failure must not block the page,
+  // and this does not go through api(), so a failed write cannot log us out.
+  return fetch("/api/visits", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ path: path }),
+  }).catch(function () {});
 }
 
 function showLanding(message) {
@@ -188,6 +200,8 @@ function setAuthMode(registering) {
 async function enterApp() {
   $("userBtn").textContent = me.display_name + " ▾";
   $("mReports").className = me && me.is_admin ? "" : "hide";
+  $("mAnalytics").className = me && me.is_admin ? "" : "hide";
+  recordVisit("browse");
   show("home");
   view = "home";
   chip = "All";
@@ -489,6 +503,7 @@ async function openDetail(id) {
   }
   await ensureGallery(res.data);
   fillDetail(res.data, false);
+  recordVisit("post");
 }
 
 function closeOv(id) {
@@ -557,6 +572,8 @@ async function refreshDraftCount() {
 
 function go(next) {
   view = next;
+  const pages = { home: "browse", mine: "mine", drafts: "drafts", favs: "favorites" };
+  recordVisit(pages[next] || "browse");
   show("home");
   loadCrafts();
 }
@@ -784,6 +801,7 @@ async function openForm(craft) {
   renderSelectors();
   show("form");
   setNav(false);
+  recordVisit("form");
 }
 
 function placePin(on) {
@@ -978,6 +996,7 @@ function preview() {
 
 async function boot() {
   if (!token) {
+    recordVisit("landing");
     showLanding();
     return;
   }
@@ -1000,6 +1019,7 @@ $("mDrafts").addEventListener("click", function () { $("menu").classList.remove(
 $("mFavs").addEventListener("click", function () { $("menu").classList.remove("open"); go("favs"); });
 $("mProposals").addEventListener("click", function () { openProposals(); });
 $("mReports").addEventListener("click", function () { openReports(); });
+$("mAnalytics").addEventListener("click", function () { openAnalytics(); });
 $("mLogout").addEventListener("click", async function () {
   $("menu").classList.remove("open");
   await api("POST", "/api/auth/logout");
@@ -1007,6 +1027,7 @@ $("mLogout").addEventListener("click", async function () {
   // Register hides the login form. Logging out should bring that form back.
   setAuthMode(false);
   showLanding();
+  recordVisit("landing");
 });
 $("userBtn").addEventListener("click", function (event) {
   event.stopPropagation();
@@ -1168,6 +1189,7 @@ async function openProposals() {
   }
   show("proposals");
   setNav(false);
+  recordVisit("proposals");
 }
 
 async function decide(id, action) {
@@ -1259,6 +1281,7 @@ async function openReports() {
   fillHiddenRows(hidden.data || []);
   show("reports");
   setNav(false);
+  recordVisit("reports");
 }
 
 async function reviewReport(id, action) {
@@ -1297,6 +1320,43 @@ $("hiddenList").addEventListener("click", function (event) {
   const remove = event.target.closest("[data-delete-hidden]");
   if (remove) moderateHidden(remove.getAttribute("data-delete-hidden"), "delete");
 });
+
+async function openAnalytics() {
+  $("menu").classList.remove("open");
+  if (!me || !me.is_admin) {
+    toast("Only an admin can see traffic numbers.");
+    return;
+  }
+  // Count this view before reading, so the table includes it.
+  await recordVisit("analytics");
+  const res = await api("GET", "/api/admin/analytics");
+  if (!res.ok) {
+    if (!res.loggedOut) toast(errorText(res.data));
+    return;
+  }
+  const rows = [
+    ["Visits", res.data.visits],
+    ["New users", res.data.new_users],
+    ["New published posts", res.data.new_posts],
+  ];
+  $("analyticsBody").innerHTML = rows
+    .map(function (row) {
+      const counts = row[1];
+      const max = Math.max(counts.total, counts.last_7_days, counts.last_30_days, 1);
+      function cell(value) {
+        const width = Math.round((value / max) * 100);
+        return (
+          "<td>" + value +
+          '<span class="abar-track"><span class="abar" style="width:' + width + '%"></span></span></td>'
+        );
+      }
+      return "<tr><th>" + row[0] + "</th>" + cell(counts.total) + cell(counts.last_7_days) + cell(counts.last_30_days) + "</tr>";
+    })
+    .join("");
+  $("analyticsNote").textContent = "Drafts and hidden posts are not counted. The API counter is a separate demo and is not included.";
+  show("analytics");
+  setNav(false);
+}
 
 $("saveDraft").addEventListener("click", function () { save("draft"); });
 $("publishBtn").addEventListener("click", function () { save("published"); });

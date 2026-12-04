@@ -105,7 +105,7 @@ Users need an account to see content on the site. This was decided in `stakehold
 
 These are still open. Decisions made for the MVP are in the changelog below.
 
-- What exactly should "traffic/analytics" include? Issue #17.
+- What exactly should "traffic/analytics" include? Decided for issue #17. See the changelog: visits, new users, and new published posts, each as a total plus the last 7 days and the last 30 days.
 - Should the map show the exact location, or a rough area? Issue #18. A location is still required to publish (FR-07). The map itself is not built.
 
 ## 7. Changelog since Milestone 1
@@ -117,6 +117,16 @@ Two questions from the Milestone 1 list are decided:
 - The stack is Python and FastAPI, a plain HTML page, SQLite on a local machine and in Docker Compose, and Postgres on the deployed site. Issues #5 and #6 are closed. The notes are `docs/adr/001-stack.md`, `docs/adr/002-database.md`, and `docs/adr/007-deploy.md`. Django was considered. The prototype stayed with FastAPI because the API and the `/docs` page were the point of the first version (ADR 001).
 - User-proposed tags and categories need an admin to approve them. The stakeholder notes said they "may" need approval. That is the rule now. Issue #15, `docs/adr/008-tag-approval.md`.
 
-FR-23 is still a Must, and it is now implemented (issue #25, ADR 010). Publishing requires at least one uploaded photo. A draft may have none. A post holds at most seven, each jpeg, png, or webp and at most 2 MB. The bytes are in the `craft_images` table, not on the web server's disk. `image_url` remains an optional link and is only shown when the post has no upload. The requirement text above is unchanged.
+FR-23 is still a Must, and it is now implemented (issue #25, ADR 011). Publishing requires at least one uploaded photo. A draft may have none. A post holds at most seven, each jpeg, png, or webp and at most 2 MB. The bytes are in the `craft_images` table, not on the web server's disk. `image_url` remains an optional link and is only shown when the post has no upload. The requirement text above is unchanged.
 
 Report review (FR-20 and FR-21) did not change the wording here either. The implementation reuses `crafts.status` (`hidden`) and deletes a report row when it is resolved, because `create_all` will not add a column on the live database. That decision is ADR 009, merged in pull request #22.
+
+### FR-22 status
+
+Implemented. An admin opens **Traffic** in the account menu and sees three numbers: visits, new users, and new published posts. Each number is a total, the last 7 days, and the last 30 days.
+
+A visit is one row in the new `visits` table: a short page name and a timestamp. No IP address and no user id are stored. `POST /api/visits` writes that row and does not need a login, because the landing page counts too. `create_all` creates the table on the database that is already running. The old demo counter is a different table and is not these numbers.
+
+A new user is a row in `users`, by `created_at`. A new post is a `crafts` row whose status is `published`, also by `created_at`. Drafts and hidden posts are left out. There is no `published_at` column, because `create_all` would not add one.
+
+`GET /api/admin/analytics` is the only read. A missing token is 401. Anyone who is not an admin gets 403, and the menu item stays hidden for them. The note is `docs/adr/010-analytics.md`.

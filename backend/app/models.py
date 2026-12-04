@@ -1,6 +1,7 @@
 """Tables for the prototype.
 
 One row in `counter` is the little proof-the-API-works number.
+It is not site traffic. A page view is a row in `visits`.
 Craft posts, users, sessions, favorites and reports are the rest.
 Categories and tags live in `vocabulary`. Who is an admin lives in
 `admins`, not as a column on the user. See docs/adr/008-tag-approval.md.
@@ -91,7 +92,7 @@ class CraftImage(Base):
     create_all will create a new table but will not add a column to
     `crafts`, which is already there. position 0 is the cover. The old
     `crafts.image_url` column stays for posts that only have a link.
-    See docs/adr/010-craft-images.md.
+    See docs/adr/011-craft-images.md.
     """
 
     __tablename__ = "craft_images"
@@ -188,9 +189,30 @@ class Admin(Base):
 
 
 class Counter(Base):
-    """Single-row table. id is always 1."""
+    """Single-row table. id is always 1.
+
+    This is the old demo button that proves a request hit the database.
+    It is not site traffic. Visits live in `visits`.
+    """
 
     __tablename__ = "counter"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     value: Mapped[int] = mapped_column(Integer, default=0)
+
+
+class Visit(Base):
+    """One page view.
+
+    A new table, so create_all adds it on the database that is already
+    running. The row is a short page name and a time. There is no IP
+    address and no user id. The counter table is not used for this.
+    """
+
+    __tablename__ = "visits"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    # One of a few names such as "browse" or "landing". Not a full URL,
+    # so a search query is not stored.
+    path: Mapped[str] = mapped_column(String(40), default="page")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)

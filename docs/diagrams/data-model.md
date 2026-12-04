@@ -56,10 +56,14 @@ erDiagram
     string reason
     string details
   }
+  visits {
+    string path
+    datetime created_at
+  }
   counter {
     int id
     int value
   }
 ```
 
-`crafts.status` is `published`, `draft`, or `hidden`. A draft is that field on the same row, and so is a post an admin has hidden. `vocabulary.status` is `official`, `pending`, or `rejected`. The counter is a single row (id 1) for the orange API button. It is not site analytics. An open report is a row in `reports`. Dismissing or hiding deletes the row. There is no status column on `reports`. `craft_images.data` holds the photo bytes. `position` 0 is the cover. `crafts.image_url` is the older optional link, used when a post has no row in `craft_images`. See `docs/adr/010-craft-images.md`.
+`crafts.status` is `published`, `draft`, or `hidden`. A draft is that field on the same row, and so is a post an admin has hidden. `vocabulary.status` is `official`, `pending`, or `rejected`. The counter is a single row (id 1) for the old demo API button. It is not site analytics. A visit is a row in `visits`: a short page name and a time, with no IP address and no user id. An open report is a row in `reports`. Dismissing or hiding deletes the row. There is no status column on `reports`. `craft_images.data` holds the photo bytes. `position` 0 is the cover. `crafts.image_url` is the older optional link, used when a post has no row in `craft_images`. See `docs/adr/011-craft-images.md`.

@@ -43,12 +43,19 @@ Later tool commits are co-authored by `atakanileri`, not by `ahesteinternal`. I 
 - Level of reliance: high. The commit is authored by Cursor Agent. I did not see an `ahesteinternal` trailer on this commit.
 - How it was validated and what I changed: `pytest -v` on that commit, 30 November 2026, 39 passed. The tests are `backend/tests/test_reports.py` (report once, dismiss, hide, restore, delete, 403). Hiding reuses `crafts.status` (`hidden`) and resolving a report deletes the row, for the same `create_all` reason as the drafts and the tags. I also called the routes locally and copied the responses into `docs/api-examples.md`. The work was merged in pull request #22. When I checked the live site just after that, the admin routes were not listed yet.
 
+## Admin traffic numbers
+
+- Tool: Cursor cloud agent.
+- Task: issue #17, FR-22. An admin-only page with visits, new users, and new published posts (total, last 7 days, last 30 days). A new `visits` table, one row per page view, no IP address. The demo counter is left alone.
+- Level of reliance: major generation. The commit is authored by the cloud agent. The route, the page, the tests, and ADR 010 were produced by the tool.
+- How it was validated and what I still have to do: I need to review this myself. Read `backend/app/routers/analytics.py` and `docs/adr/010-analytics.md`, run `pytest -v` from `backend/`, and log in as the demo admin to open **Traffic**. A second account must not see the menu item, and `GET /api/admin/analytics` as that account must be 403. I should confirm the numbers match what I just did (a new account, a published post, a draft that does not count). I have not changed the design after the tool wrote it.
+
 ## Craft photos
 
 - Tool: Cursor cloud agent.
-- Task: issue #25. Add photos by dragging them onto the form or by picking files. Publishing needs at least one, a post holds at most seven, and each file is jpeg, png, or webp and at most 2 MB. The bytes go in a new `craft_images` table and are served by the API, not written to disk. The first photo is the cover. A round lens follows the cursor on the form preview and on the published post. `image_url` stays as a fallback for an older post. Commits `34ca376` and `a310121`. ADR 010. `requirements.txt` also pins `opentelemetry-api==1.45.3`, because 1.46 makes FastAPI 0.163 fail on every request.
+- Task: issue #25. Add photos by dragging them onto the form or by picking files. Publishing needs at least one, a post holds at most seven, and each file is jpeg, png, or webp and at most 2 MB. The bytes go in a new `craft_images` table and are served by the API, not written to disk. The first photo is the cover. A round lens follows the cursor on the form preview and on the published post. `image_url` stays as a fallback for an older post. Commits `34ca376` and `a310121`. ADR 011, because ADR 010 is the analytics note.
 - Level of reliance: major generation. Those commits are authored by the tool. I review them before merging.
-- How it was validated and what I still have to do: the tool ran `pytest` (44 passed) and tried the form in a browser (choose a file, drop a second one, publish, and hover the lens on the preview and on the post). I still have to read `backend/app/images.py`, `backend/app/routers/images.py`, and ADR 010, run pytest myself, and do the same clicks. I merge only after that.
+- How it was validated and what I still have to do: the tool ran `pytest` and tried the form in a browser (choose a file, drop a second one, publish, and hover the lens on the preview and on the post). I still have to read `backend/app/images.py`, `backend/app/routers/images.py`, and ADR 011, run pytest myself, and do the same clicks. I merge only after that.
 
 ## This documentation
 

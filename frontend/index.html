@@ -22,6 +22,7 @@
           <button type="button" id="mFavs">Favorites</button>
           <button type="button" id="mProposals">Proposals</button>
           <button type="button" id="mReports" class="hide">Reports</button>
+          <button type="button" id="mAnalytics" class="hide">Traffic</button>
           <button type="button" id="mLogout">Log out</button>
         </div>
       </span>
@@ -160,6 +161,25 @@
       <p class="sub" id="proposalSub"></p>
       <div id="proposalList"></div>
       <p class="hint hide" id="proposalEmpty"></p>
+    </main>
+  </section>
+
+  <section id="vAnalytics" class="hide">
+    <main class="form">
+      <h1>Traffic</h1>
+      <p class="sub">Visits, new accounts, and new published posts. A visit is one page view. The time is kept. An IP address is not.</p>
+      <table class="analytics">
+        <thead>
+          <tr>
+            <th>Number</th>
+            <th>Total</th>
+            <th>Last 7 days</th>
+            <th>Last 30 days</th>
+          </tr>
+        </thead>
+        <tbody id="analyticsBody"></tbody>
+      </table>
+      <p class="hint" id="analyticsNote"></p>
     </main>
   </section>
 

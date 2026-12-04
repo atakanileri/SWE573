@@ -8,7 +8,7 @@ This repo is the assignment for the class with the code SWE573 (Software Develop
 
 The site is a working version of the Indigenous Crafts & Arts website. People log in, browse a masonry feed of crafts, open a post, publish a new one, or save a draft and publish it later. They can propose a tag or category, and the demo account can approve it. There is a FastAPI backend, a database (SQLite on your machine, Postgres on the deployed site), and a plain HTML page that calls the API.
 
-Some requirements are still missing: traffic numbers, real email verification, and a real map. People can report a published post, and the demo account can dismiss the report or hide the post. `docs/prototype-guide.md` explains what is here and what is not, and `docs/adr/` is where I wrote down why I picked this stack.
+Some requirements are still missing: real email verification and a real map. The demo admin can open **Traffic** for visit, new-user, and new-post counts. People can report a published post, and the demo account can dismiss the report or hide the post. `docs/prototype-guide.md` explains what is here and what is not, and `docs/adr/` is where I wrote down why I picked this stack.
 
 The public site is deployed on Render, at the address above. Local Docker Compose still uses SQLite. Why the deployed database is Postgres is in `docs/adr/007-deploy.md`.
 
@@ -114,11 +114,19 @@ In Swagger at `/docs`, the same steps are the craft routes. Click **Authorize** 
 - `GET /api/crafts?mine=true&status=draft` lists that draft. `GET /api/crafts?q=` with the same title does not.
 - `PUT /api/crafts/{id}` with `"status": "published"` and the full body publishes it. A body that is still missing a required field is a 422, and the draft is unchanged.
 
+## Try the traffic page
+
+Log in as `atakan@example.com` / `password`. Open the account menu and click **Traffic**.
+
+The table shows visits, new users, and new published posts. Each row has a total, the last 7 days, and the last 30 days. Opening Browse, a post, or this page writes one visit. A second account does not see **Traffic**. Calling `GET /api/admin/analytics` without the admin token is 401 with no token and 403 for a normal account.
+
+In Swagger at `/docs`, the same routes are under **analytics**: `POST /api/visits` (no login) and `GET /api/admin/analytics` (Authorize with the admin token). The counter routes are a separate demo. They are not these numbers.
+
 ## Where to read next
 
 - `docs/prototype-guide.md` — folder layout, every endpoint, and how a click gets to the database
 - `docs/design.md` — components and the data model for this milestone. The diagrams are linked from that file
-- `docs/adr/` — short decision notes (stack, database, auth, frontend, API, Docker, deploy, tag approval)
+- `docs/adr/` — short decision notes (stack, database, auth, frontend, API, Docker, deploy, tag approval, reports, analytics)
 - `docs/requirements.md`, `docs/userstories.md`, `docs/stakeholders.md` — the course documents this site is aiming at
 - `docs/test-plan.md` and `docs/test-results.txt` — how the tests are run, and the last verbose pytest output
 - `docs/api-examples.md` — three real request/response examples

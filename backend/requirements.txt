@@ -1,8 +1,4 @@
 fastapi==0.163.1
-# FastAPI 0.163 calls OpenTelemetry with positional arguments. 1.46 made
-# those keyword-only and moved the logger provider, which breaks every
-# request. Stay on the last release that still matches this FastAPI.
-opentelemetry-api==1.45.3
 uvicorn==0.54.0
 sqlalchemy==2.1.8
 pydantic==2.14.3
@@ -14,3 +10,7 @@ psycopg[binary]==3.3.9
 python-multipart==0.0.20
 httpx==0.28.1
 pytest==9.2.0
+# FastAPI 0.163 calls OpenTelemetry get_logger with positional arguments.
+# opentelemetry-api 1.46 made those keyword-only, and every request then
+# crashes. 1.44 matches the schema URL this FastAPI version was written for.
+opentelemetry-api==1.44.0

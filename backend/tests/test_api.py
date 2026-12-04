@@ -131,11 +131,19 @@ def test_docs_list_the_routes(client):
         "/api/proposals",
         "/api/proposals/{proposal_id}/approve",
         "/api/proposals/{proposal_id}/reject",
+        "/api/visits",
+        "/api/admin/analytics",
     ]
     for path in expected:
         assert path in paths, path
     assert "get" in paths["/api/counter"]
     assert "post" in paths["/api/counter"]
+    assert "post" in paths["/api/visits"]
+    assert "get" in paths["/api/admin/analytics"]
+    schemas = spec.json()["components"]["schemas"]
+    assert set(schemas["AnalyticsOut"]["properties"]) == {"visits", "new_users", "new_posts"}
+    window = schemas["CountWindow"]["properties"]
+    assert set(window) == {"total", "last_7_days", "last_30_days"}
 
 
 def test_homepage_is_served(client):

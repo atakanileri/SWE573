@@ -1,4 +1,4 @@
-# ADR 010 — Craft photos in Postgres
+# ADR 011 — Craft photos in Postgres
 
 Status: accepted (December 2026).
 
