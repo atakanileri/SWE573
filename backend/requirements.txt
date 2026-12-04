@@ -1,4 +1,8 @@
 fastapi==0.163.1
+# FastAPI 0.163 calls OpenTelemetry get_logger with positional arguments.
+# opentelemetry-api 1.46 made those keyword-only, and a fresh install then
+# crashes on every request. 1.45.3 still matches fastapi's >=1.44 requirement.
+opentelemetry-api==1.45.3
 uvicorn==0.54.0
 sqlalchemy==2.1.8
 pydantic==2.14.3
