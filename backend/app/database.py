@@ -19,6 +19,9 @@ Hiding a reported post did not add a column either. It sets that same
 status to "hidden". The reports table was already created by the
 prototype and has no status column of its own. An open report is a row.
 Resolving it deletes the row. See docs/adr/009-reports.md.
+Photos are a new table, craft_images, so create_all adds it on Render.
+The bytes are in that table. Nothing is written to the web server's
+disk, because that disk is wiped on redeploy. See docs/adr/010-craft-images.md.
 """
 
 import logging
