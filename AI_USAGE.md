@@ -46,9 +46,31 @@ Later tool commits are co-authored by `atakanileri`, not by `ahesteinternal`. I 
 ## Structured dimensions, pattern, and a YouTube link
 
 - Tool: Cursor cloud agent.
-- Task: issue #26. Replace the free-text dimensions field with height, width, depth, an optional diameter, and a unit dropdown (`cm`, `mm`, `m`, `inch`). Add an optional pattern description and an optional YouTube link. Store the new values in a `craft_details` table. ADR 010.
+- Task: issue #26, FR-27. Replace the free-text dimensions field with height, width, depth, an optional diameter, and a unit dropdown (`cm`, `mm`, `m`, `inch`). Add an optional pattern description and an optional YouTube link. Store the new values in a `craft_details` table. ADR 013. Stories and comments already use FR-24, FR-25, and FR-26, and analytics is ADR 010, so this note is the next number.
 - Level of reliance: major generation. The cloud agent wrote the model, the checks, the form, the post page, the tests, and the ADR.
-- How it was validated and what I changed: `backend/tests/test_craft_details.py` covers a flat publish with no depth, a diameter-only publish, a rejected unit, a valid and an invalid YouTube link, and a saved pattern. I review this before I rely on it. I read the publish rule in ADR 010 against the form, and I try one flat kilim, one round piece, a bad unit, and a bad YouTube link on the running site. The old sample posts should still show their text size.
+- How it was validated and what I changed: `backend/tests/test_craft_details.py` covers a flat publish with no depth, a diameter-only publish, a rejected unit, a valid and an invalid YouTube link, and a saved pattern. Publishing in those tests saves a draft, uploads one photo, then publishes, because a photo is also required. I review this before I rely on it. I read the publish rule in ADR 013 against the form, and I try one flat kilim, one round piece, a bad unit, and a bad YouTube link on the running site. The old sample posts should still show their text size.
+
+## Admin traffic numbers
+
+- Tool: Cursor cloud agent.
+- Task: issue #17, FR-22. An admin-only page with visits, new users, and new published posts (total, last 7 days, last 30 days). A new `visits` table, one row per page view, no IP address. The demo counter is left alone.
+- Level of reliance: major generation. The commit is authored by the cloud agent. The route, the page, the tests, and ADR 010 were produced by the tool.
+- How it was validated and what I still have to do: I need to review this myself. Read `backend/app/routers/analytics.py` and `docs/adr/010-analytics.md`, run `pytest -v` from `backend/`, and log in as the demo admin to open **Traffic**. A second account must not see the menu item, and `GET /api/admin/analytics` as that account must be 403. I should confirm the numbers match what I just did (a new account, a published post, a draft that does not count). I have not changed the design after the tool wrote it.
+- Follow-up, same tool, still major generation: a per-day series on that same response, and an inline SVG of the three lines for the last 30 UTC days. Chart.js was not added. ADR 010 says why the SVG is the graph. I still need to read `drawTrafficChart` in `frontend/app.js` and check that a quiet day sits on zero.
+
+## Craft photos
+
+- Tool: Cursor cloud agent.
+- Task: issue #25. Add photos by dragging them onto the form or by picking files. Publishing needs at least one, a post holds at most seven, and each file is jpeg, png, or webp and at most 2 MB. The bytes go in a new `craft_images` table and are served by the API, not written to disk. The first photo is the cover. A round lens follows the cursor on the form preview and on the published post. `image_url` stays as a fallback for an older post. Commits `34ca376` and `a310121`. ADR 011, because ADR 010 is the analytics note.
+- Level of reliance: major generation. Those commits are authored by the tool. I review them before merging.
+- How it was validated and what I still have to do: the tool ran `pytest` and tried the form in a browser (choose a file, drop a second one, publish, and hover the lens on the preview and on the post). I still have to read `backend/app/images.py`, `backend/app/routers/images.py`, and ADR 011, run pytest myself, and do the same clicks. I merge only after that.
+
+## UI refresh — Weft Museum
+
+- Tool: Cursor cloud agent. The style mockups were made by an AI assistant. I chose option C, Weft Museum, and asked for that look on the pages that were already there.
+- Task: issue #30. Restyle browse, the craft form, the post popup, login and register, the proposal and report pages, and the report popup. The look is in `frontend/styles.css` (variables and classes). `frontend/index.html` only gained the Google Fonts link and the small line under the title. `frontend/app.js` only gained a category stripe on the cards and the same stripe on the post popup. No new framework and no build step. Behavior and API calls stay the same. The location and map markup was not restructured, so a map change can merge on top.
+- Level of reliance: major generation. The mockups and the restyle were AI-generated.
+- How it was validated and what I still have to do: I selected the design. I still need to review the pages myself, including at phone width, and confirm the clicks are unchanged (search, chips, open a post, save a draft, publish, log in, report). Pytest does not look at CSS. I should run it before I merge.
 
 ## This documentation
 
@@ -56,3 +78,10 @@ Later tool commits are co-authored by `atakanileri`, not by `ahesteinternal`. I 
 - Task: the Milestone 2 documents in this pull request (the report, the SRS changelog, the design note, the test plan, the API examples, the release notes, and this file).
 - Level of reliance: high for the first draft of the prose. The facts are taken from the repo, the issues, pull requests #7, #20 and #21, the ADRs, a local `pytest -v` run, local calls to the API, and HTTP calls to the live site. The tool was not asked to invent a test count or an example body.
 - How it was validated and what I still have to do: the pass count in `docs/test-results.txt` is the pytest transcript. The three API examples are responses from a local run. The deployment check in the test plan is what the live host returned on 30 November 2026. Before I submit, I need to read this, put my name in, run the user-test script and fill the Result column, replace the reflection in `reports/milestone_review_m2.md`, and add the demo video link.
+
+## Stories and comments on a post
+
+- Tool: Cursor cloud agent.
+- Task: issue #28. On a published post, two flat lists. A story is a logged-in user's own experience with the same craft or a similar one. A comment is an ordinary note. Neither one is the author's backstory, and neither one has replies. New tables `craft_stories` and `craft_comments`, so `create_all` creates them. The writer can delete their own entry. An admin can delete any.
+- Level of reliance: major generation. The cloud agent wrote the routes, the section on the post page, the tests, the ADR, and this note.
+- How it was validated and what I changed: I review this before merging. The tests I expect to walk are `backend/tests/test_stories_comments.py`: create, list newest first, delete my own, cannot delete someone else's, an admin can delete, a missing token is 401, empty text is 422. The backstory field is not written by these routes. The reason for two new tables is ADR 012. Analytics is ADR 010. Photos are ADR 011. Where I disagree with the agent after that review, I change the code and I say so here.

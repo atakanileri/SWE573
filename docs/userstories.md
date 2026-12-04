@@ -122,3 +122,15 @@ As an Admin, I want to see basic traffic numbers, so that I know how the site is
 - I can see numbers such as visits, new users and new posts.
 
 Related: FR-22
+
+## US-14 — Add a story or a comment
+
+As a logged-in user, I want to share my own experience with a craft, and separately leave a comment, so that a post can gather other people's notes without changing the author's backstory.
+
+- On a published post I can add a story about my experience with that craft, or a similar one.
+- I can also add a comment. Stories and comments are two lists. A comment is not a reply to a story, and a story is not a reply to a comment.
+- I see who wrote each one, and the date.
+- I can delete my own story or comment. An admin can delete any.
+- The backstory the author wrote on the post stays as it is.
+
+Related: FR-24, FR-25, FR-26

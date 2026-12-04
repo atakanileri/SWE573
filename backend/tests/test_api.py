@@ -29,6 +29,47 @@ def register(client, email, name="Test User", password="secret123"):
     return body["token"], body["user"]
 
 
+# A real 1x1 PNG. The upload route checks the file signature, and the
+# bytes that come back from the image route should be these same bytes.
+TINY_PNG = bytes.fromhex(
+    "89504e470d0a1a0a0000000d4948445200000001000000010802000000907753de"
+    "0000000c49444154789c63f8cfc0000003010100c9fe92ef0000000049454e44ae426082"
+)
+
+
+def add_photo(client, token, craft_id, payload=None, name="cover.png", content_type="image/png"):
+    response = client.post(
+        f"/api/crafts/{craft_id}/images",
+        files={"file": (name, TINY_PNG if payload is None else payload, content_type)},
+        headers=auth(token),
+    )
+    return response
+
+
+def create_published(client, token, **overrides):
+    """Save a draft, attach one photo, then publish.
+
+    POST with status=published and no photo is rejected. This is the
+    order the page uses.
+    """
+    created = client.post(
+        "/api/crafts",
+        json=craft_payload(status="draft", **overrides),
+        headers=auth(token),
+    )
+    assert created.status_code == 201, created.text
+    craft_id = created.json()["id"]
+    uploaded = add_photo(client, token, craft_id)
+    assert uploaded.status_code == 201, uploaded.text
+    published = client.put(
+        f"/api/crafts/{craft_id}",
+        json=craft_payload(status="published", **overrides),
+        headers=auth(token),
+    )
+    assert published.status_code == 200, published.text
+    return published
+
+
 def craft_payload(**overrides):
     data = {
         "title": "Test kilim",
@@ -81,8 +122,15 @@ def test_docs_list_the_routes(client):
         "/api/tags",
         "/api/crafts",
         "/api/crafts/{craft_id}",
+        "/api/crafts/{craft_id}/images",
+        "/api/crafts/{craft_id}/images/{image_id}",
+        "/api/crafts/{craft_id}/images/order",
         "/api/crafts/{craft_id}/favorite",
         "/api/crafts/{craft_id}/reports",
+        "/api/crafts/{craft_id}/stories",
+        "/api/crafts/{craft_id}/stories/{story_id}",
+        "/api/crafts/{craft_id}/comments",
+        "/api/crafts/{craft_id}/comments/{comment_id}",
         "/api/reports",
         "/api/admin/reports",
         "/api/admin/reports/{report_id}/dismiss",
@@ -93,11 +141,35 @@ def test_docs_list_the_routes(client):
         "/api/proposals",
         "/api/proposals/{proposal_id}/approve",
         "/api/proposals/{proposal_id}/reject",
+        "/api/visits",
+        "/api/admin/analytics",
     ]
     for path in expected:
         assert path in paths, path
     assert "get" in paths["/api/counter"]
     assert "post" in paths["/api/counter"]
+    assert "post" in paths["/api/visits"]
+    assert "get" in paths["/api/admin/analytics"]
+    schemas = spec.json()["components"]["schemas"]
+    assert "StoryIn" in schemas
+    assert "CommentIn" in schemas
+    assert "ContributionOut" in schemas
+    assert schemas["StoryIn"]["properties"]["body"]["maxLength"] == 2000
+    assert schemas["CommentIn"]["properties"]["body"]["maxLength"] == 1000
+    assert set(schemas["AnalyticsOut"]["properties"]) == {
+        "visits",
+        "new_users",
+        "new_posts",
+        "days",
+    }
+    window = schemas["CountWindow"]["properties"]
+    assert set(window) == {"total", "last_7_days", "last_30_days"}
+    assert set(schemas["DayCount"]["properties"]) == {
+        "date",
+        "visits",
+        "new_users",
+        "new_posts",
+    }
 
 
 def test_homepage_is_served(client):
@@ -179,8 +251,7 @@ def test_register_and_reject_duplicate(client):
 
 def test_create_craft_appears_in_the_feed(client):
     token = login(client)
-    created = client.post("/api/crafts", json=craft_payload(title="Brand new basket"), headers=auth(token))
-    assert created.status_code == 201, created.text
+    created = create_published(client, token, title="Brand new basket")
     body = created.json()
     assert body["title"] == "Brand new basket"
     assert body["owner"] is True
@@ -242,6 +313,8 @@ def test_draft_is_private_until_the_author_publishes_it(client):
     assert [craft["id"] for craft in mine] == [draft_id]
 
     # Publishing is an update of the same row, not a second post.
+    # The photo has to be there first. A publish with none is rejected.
+    assert add_photo(client, author, draft_id).status_code == 201
     published = client.put(
         f"/api/crafts/{draft_id}",
         json=craft_payload(title="Secret draft", status="published"),
@@ -256,7 +329,7 @@ def test_draft_is_private_until_the_author_publishes_it(client):
 def test_only_the_author_can_edit_or_delete(client):
     author, _user = register(client, "owner@example.com", name="Owner")
     other, _other = register(client, "stranger@example.com", name="Stranger")
-    created = client.post("/api/crafts", json=craft_payload(), headers=auth(author)).json()
+    created = create_published(client, author).json()
     craft_id = created["id"]
 
     forbidden = client.put(

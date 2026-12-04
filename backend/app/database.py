@@ -21,7 +21,16 @@ prototype and has no status column of its own. An open report is a row.
 Resolving it deletes the row. See docs/adr/009-reports.md.
 Structured size, a pattern, and a YouTube link are a new craft_details
 table, one row per craft. They are not new columns on crafts. The old
-dimensions text column stays. See docs/adr/010-craft-details.md.
+dimensions text column stays. See docs/adr/013-craft-details.md.
+Stories and comments are new tables (`craft_stories`, `craft_comments`),
+so create_all creates them. They are not columns on crafts, and they are
+not the backstory field. See docs/adr/012-stories-comments.md.
+Site visits are a new `visits` table (a page name and a time, no IP
+address). create_all creates it. The counter row is still only the demo
+button. See docs/adr/010-analytics.md.
+Photos are a new table, craft_images, so create_all adds it on Render.
+The bytes are in that table. Nothing is written to the web server's
+disk, because that disk is wiped on redeploy. See docs/adr/011-craft-images.md.
 """
 
 import logging

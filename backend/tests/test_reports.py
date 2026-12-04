@@ -6,18 +6,13 @@ report, or hide the post and later restore or delete it. Anyone else
 gets 403 on the admin routes.
 """
 
-from tests.test_api import auth, craft_payload, login, register
+from tests.test_api import auth, craft_payload, create_published, login, register
 
 REASON = {"reason": "Wrong or misleading information", "details": "The size looks wrong."}
 
 
 def _published(client, token, title="Reported bowl"):
-    created = client.post(
-        "/api/crafts",
-        json=craft_payload(title=title),
-        headers=auth(token),
-    )
-    assert created.status_code == 201, created.text
+    created = create_published(client, token, title=title)
     return created.json()["id"]
 
 

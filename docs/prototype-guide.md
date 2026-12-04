@@ -6,7 +6,7 @@ The Milestone 2 design note is `docs/design.md` (the diagrams are linked from th
 
 ## What you can do in it
 
-Log in, see the sample crafts in a masonry grid, open one, search, filter by category or tag, favorite, report, and publish a new craft or save a draft. The size of a new post is height and width, or a diameter, plus a unit. Depth can be left empty. Pattern text and a YouTube link are optional. You can also propose a tag or category. It stays pending until an admin approves it. The demo account reviews reports from **Reports** in the account menu: dismiss one, or hide the post and later restore or delete it. A draft only needs a title. It shows under **My drafts** for the author, and it is left out of Browse and Search until it is published with the required fields filled in. The orange **API counter** is a separate toy endpoint so I can show that a click reaches the database. It has nothing to do with crafts.
+Log in, see the sample crafts in a masonry grid, open one, search, filter by category or tag, favorite, report, and publish a new craft or save a draft. The size of a new post is height and width, or a diameter, plus a unit. Depth can be left empty. Pattern text and a YouTube link are optional. You can also propose a tag or category. It stays pending until an admin approves it. The demo account reviews reports from **Reports** in the account menu: dismiss one, or hide the post and later restore or delete it. The same account opens **Traffic** and sees visits, new users, and new published posts. A draft only needs a title. It shows under **My drafts** for the author, and it is left out of Browse and Search until it is published with the required fields filled in. Publishing needs at least one photo, and a size (height and width, or a diameter, plus a unit). Drag photos onto the form or choose files (up to seven, jpeg, png, or webp, 2 MB each). They are stored in the database. Hover a photo on the form or on the post and a round lens follows the cursor. See `docs/adr/011-craft-images.md`. On a published post, anyone logged in can add a story or a comment. See `docs/adr/012-stories-comments.md`. The old **API counter** routes are a separate toy endpoint so a request can be shown reaching the database. They are not the traffic numbers.
 
 ## What is deliberately not here
 
@@ -15,9 +15,8 @@ I left these out so the prototype stayed a prototype.
 - No following, no notifications, no "regions" feature. The requirements don't ask for those.
 - Email verification is a stub. Register marks the account verified immediately. See `docs/adr/003-auth.md`.
 - No password reset email.
-- No photo upload. A post stores an image URL, or nothing, and the page shows the grey placeholder.
 - The map on a post is a grid with a pin, not a real map. The location text (and optional lat/lng) is what is stored.
-- No analytics. The demo account is the admin for tags, categories, and reports. There is still no screen to appoint another admin.
+- There is still no screen to appoint another admin. The demo account is the one with the `admins` row.
 - The database is not backed up on a schedule. The deployed site is HTTPS because Render terminates TLS. The free Render database expires; see `docs/adr/007-deploy.md`.
 
 ## Folder layout
@@ -63,6 +62,7 @@ The raw list is http://127.0.0.1:8000/openapi.json
 | GET | `/health` | `{ "status": "ok" }` if the process is up. Docker's healthcheck uses this. |
 | GET | `/api/counter` | The current counter value. Starts at 0. |
 | POST | `/api/counter` | Adds 1 and returns the new value. |
+| POST | `/api/visits` | One page view. Body: `{ "path": "browse" }`. A name that is not on the short list is stored as `page`. No login. No IP address is saved. |
 | POST | `/api/auth/register` | Creates a user and returns a token. Body: `email`, `password` (at least 6 characters), `display_name`. The `note` field says that email verification was skipped. |
 | POST | `/api/auth/login` | Checks the password and returns a token. Body: `email`, `password`. Wrong password is 401 with a vague message, so you can't tell whether the email exists. |
 
@@ -88,16 +88,27 @@ In `/docs`, click **Authorize** and paste the token from login (without the word
 | GET | `/api/crafts/{id}` | One post. A draft that isn't mine is a 404. |
 | POST | `/api/crafts` | Create a post. `status` is `published` or `draft`. A draft only needs a title. |
 | PUT | `/api/crafts/{id}` | Replace my post with a new copy of the fields. This is how a draft becomes published. If the required fields are missing, the response is 422 and the saved draft is left as it was. |
-| DELETE | `/api/crafts/{id}` | Delete my post, and its favorites and reports. |
+| DELETE | `/api/crafts/{id}` | Delete my post, and its photos, favorites, reports, stories and comments. |
+| POST | `/api/crafts/{id}/images` | Upload one photo (jpeg, png, or webp, at most 2 MB). A published post needs at least one. At most seven. |
+| GET | `/api/crafts/{id}/images/{image_id}` | The photo bytes. |
+| PUT | `/api/crafts/{id}/images/order` | Reorder photos. The first one is the cover. |
+| DELETE | `/api/crafts/{id}/images/{image_id}` | Delete one photo. The author, or an admin. |
 | POST | `/api/crafts/{id}/favorite` | Favorite, or un-favorite if it was already on. |
 | POST | `/api/crafts/{id}/reports` | Body: `reason`, `details`. Both are required. One open report per person per post. A second one is 409. Only a published post can be reported. |
+| GET | `/api/crafts/{id}/stories` | Stories on a published post, newest first. A story is the writer's own experience. It is not the backstory. |
+| POST | `/api/crafts/{id}/stories` | Body: `body` (1–2000 characters, blank text rejected). Any logged-in user, including the author. Does not change the craft's backstory. |
+| DELETE | `/api/crafts/{id}/stories/{story_id}` | The writer, or an admin. Someone else's story is 403. |
+| GET | `/api/crafts/{id}/comments` | Comments on a published post, newest first. A separate list from stories. No replies. |
+| POST | `/api/crafts/{id}/comments` | Body: `body` (1–1000 characters, blank text rejected). Any logged-in user, including the author. |
+| DELETE | `/api/crafts/{id}/comments/{comment_id}` | The writer, or an admin. Someone else's comment is 403. |
 | GET | `/api/reports` | Open reports I have sent. Not the admin inbox. |
 | GET | `/api/admin/reports` | Admin only. Open reports, newest first. Anyone else gets 403. |
 | POST | `/api/admin/reports/{id}/dismiss` | Admin only. Deletes that report and leaves the post published. |
 | POST | `/api/admin/reports/{id}/hide` | Admin only. Sets the post's status to `hidden` and deletes every open report on it. The post leaves the feed. |
 | GET | `/api/admin/hidden` | Admin only. Posts that are currently hidden. |
 | POST | `/api/admin/crafts/{id}/restore` | Admin only. Sets a hidden post back to `published`. |
-| DELETE | `/api/admin/crafts/{id}` | Admin only. Deletes any post, plus its favorites and reports. |
+| DELETE | `/api/admin/crafts/{id}` | Admin only. Deletes any post, plus its photos, favorites, reports, stories and comments. |
+| GET | `/api/admin/analytics` | Admin only. Visits, new users, and new published posts. Each is a total, the last 7 days, and the last 30 days. `days` is one count per UTC date for those 30 dates, including zeros. Anyone else gets 403. |
 | GET | `/api/proposals` | My proposals. An admin sees everyone's. `?status=pending` is the review queue. |
 | POST | `/api/proposals` | Body: `kind` (`tag` or `category`) and `name`. A normal user creates a pending row. An admin adds the name to the official list. A name that is already official is 409. |
 | POST | `/api/proposals/{id}/approve` | Admin only. The name becomes official and can be picked on a post. Anyone else gets 403. |
@@ -108,6 +119,8 @@ Publishing without a location (or without the other required fields) is a 422, a
 A pending tag or category is not official, so it cannot be saved on a post and it cannot be used as a filter. After approve, `GET /api/tags` or `GET /api/categories` includes it, and the form's chips reload from those routes.
 
 A hidden post is a craft whose `status` is `hidden`. That is the same column a draft uses. It is not a new column. The post is left out of Browse, Search, Favorites, and the author's own list. Opening it by id is a 404 unless the caller is an admin. ADR 009 explains why the report itself has no status column: an open report is a row, and resolving it deletes the row. Pull request #22 added this. The milestone report notes that the live site still has to deploy it.
+
+Stories and comments are only on a published post. A draft returns 400. They are two tables, not columns on `crafts`, so `create_all` creates them on the deployed database. A story does not change `backstory`. There is no parent id, so there are no replies. Both lists are newest first. ADR 012.
 
 ## How a request gets to the database
 
@@ -162,7 +175,7 @@ Or from `backend/`, with the dependencies installed:
 pytest -v
 ```
 
-`tests/conftest.py` points `DATABASE_URL` at a temporary file for each test and starts the app with FastAPI's TestClient, so the tests hit the real routes. They cover health, the counter, the docs page, login, the seeded feed, creating a post, the location rule, drafts (save an unfinished one, hide it from the feed and from search, edit it, reject a publish that is still incomplete, then publish it), edit/delete permissions, search, favorites, reports (file one, refuse a duplicate, admin list, dismiss, hide, restore, delete, and the 403), logout, and tag approval (propose, the 403 for a non-admin, approve, reject). `tests/test_drafts.py` is the draft file. `tests/test_tag_approval.py` is the tag file. `tests/test_reports.py` is the report file. The draft file also calls `check_rules` directly, which is the same check the routes use. On 30 November 2026 that suite was 39 passed. See `docs/test-results.txt`.
+`tests/conftest.py` points `DATABASE_URL` at a temporary file for each test and starts the app with FastAPI's TestClient, so the tests hit the real routes. They cover health, the counter, the docs page, login, the seeded feed, creating a post, the location rule, drafts (save an unfinished one, hide it from the feed and from search, edit it, reject a publish that is still incomplete, then publish it), edit/delete permissions, search, favorites, reports (file one, refuse a duplicate, admin list, dismiss, hide, restore, delete, and the 403), logout, and tag approval (propose, the 403 for a non-admin, approve, reject). `tests/test_drafts.py` is the draft file. `tests/test_tag_approval.py` is the tag file. `tests/test_reports.py` is the report file. `tests/test_stories_comments.py` is stories and comments (create, list newest first, delete your own, refuse someone else's, admin delete, anonymous 401, empty text 422). The draft file also calls `check_rules` directly, which is the same check the routes use. On 30 November 2026 that suite was 39 passed, before the story and comment tests. See `docs/test-results.txt`.
 
 ## Demo account
 

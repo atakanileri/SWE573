@@ -1,4 +1,4 @@
-# ADR 010 — Structured size, pattern, and a YouTube link
+# ADR 013 — Structured size, pattern, and a YouTube link
 
 Status: accepted (December 2026).
 
@@ -20,7 +20,9 @@ The old `dimensions` column stays.
 - A new post writes a short line into that column as well, for example `120 × 180 cm`, `120 × 180 × 2 cm`, or `Ø 30 cm`. Search looks at that line, and at `pattern`.
 - Saving a post that still has only the old text, without sending a size, a pattern, or a video, leaves the text alone. Publishing that post still requires the new fields. The check runs before the write, so a rejected publish does not wipe the text.
 
-The publish rule is small:
+A published post also needs at least one uploaded photo. That rule is ADR 011. This note is only the size, the pattern, and the video link.
+
+The publish rule for the size is small:
 
 - The unit is one of `cm`, `mm`, `m`, `inch`.
 - The post has height and width, or it has a diameter. Either one is enough. Both together is also fine.

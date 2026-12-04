@@ -135,7 +135,7 @@ A publish with an empty `location_text` (and no latitude or longitude) came back
 }
 ```
 
-Other missing publish fields are more sentences in that same `detail` list. The photo URL was empty in the successful call, and the post was still created. FR-23 wants a photo before publish. This version does not enforce that.
+Other missing publish fields are more sentences in that same `detail` list. This JSON is the body of the publish. The page saves a draft first, uploads at least one photo, then sends this with `"status": "published"`. A publish with no photo is 422 (FR-23).
 
 ## 3. Proposals — `POST /api/proposals`
 

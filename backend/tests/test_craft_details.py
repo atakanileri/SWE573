@@ -9,7 +9,31 @@ showing that text.
 import pytest
 
 from app.craft_details import UNITS
-from tests.test_api import auth, craft_payload, login
+from tests.test_api import add_photo, auth, craft_payload, create_published, login
+
+
+def publish(client, token, **overrides):
+    """Save a draft, upload one photo, then try to publish.
+
+    A published post needs both a photo and a complete size. Schema errors
+    (a bad unit, a zero, a bad video link) are rejected on the draft, before
+    a photo is stored.
+    """
+    created = client.post(
+        "/api/crafts",
+        json=craft_payload(status="draft", **overrides),
+        headers=auth(token),
+    )
+    if created.status_code != 201:
+        return created
+    craft_id = created.json()["id"]
+    uploaded = add_photo(client, token, craft_id)
+    assert uploaded.status_code == 201, uploaded.text
+    return client.put(
+        f"/api/crafts/{craft_id}",
+        json=craft_payload(status="published", **overrides),
+        headers=auth(token),
+    )
 
 
 VIDEO = "abcdeFGHI_1"
@@ -21,19 +45,17 @@ def titles(response):
 
 def test_publish_flat_craft_without_depth(client):
     token = login(client)
-    created = client.post(
-        "/api/crafts",
-        json=craft_payload(
-            title="Flat kilim",
-            height=120,
-            width=180,
-            depth=None,
-            diameter=None,
-            unit="cm",
-        ),
-        headers=auth(token),
+    created = create_published(
+        client,
+        token,
+        title="Flat kilim",
+        height=120,
+        width=180,
+        depth=None,
+        diameter=None,
+        unit="cm",
     )
-    assert created.status_code == 201, created.text
+    assert created.status_code == 200, created.text
     body = created.json()
     assert body["height"] == 120
     assert body["width"] == 180
@@ -49,19 +71,17 @@ def test_publish_flat_craft_without_depth(client):
 
 def test_publish_round_craft_with_diameter_only(client):
     token = login(client)
-    created = client.post(
-        "/api/crafts",
-        json=craft_payload(
-            title="Round basket",
-            height=None,
-            width=None,
-            depth=None,
-            diameter=25,
-            unit="cm",
-        ),
-        headers=auth(token),
+    created = create_published(
+        client,
+        token,
+        title="Round basket",
+        height=None,
+        width=None,
+        depth=None,
+        diameter=25,
+        unit="cm",
     )
-    assert created.status_code == 201, created.text
+    assert created.status_code == 200, created.text
     body = created.json()
     assert body["diameter"] == 25
     assert body["height"] is None
@@ -72,11 +92,7 @@ def test_publish_round_craft_with_diameter_only(client):
 
 def test_height_alone_is_not_enough_to_publish(client):
     token = login(client)
-    missing = client.post(
-        "/api/crafts",
-        json=craft_payload(title="One side only", height=10, width=None, diameter=None, unit="cm"),
-        headers=auth(token),
-    )
+    missing = publish(client, token, title="One side only", height=10, width=None, diameter=None, unit="cm")
     assert missing.status_code == 422
     text = " ".join(missing.json()["detail"]).lower()
     assert "dimensions" in text
@@ -85,43 +101,27 @@ def test_height_alone_is_not_enough_to_publish(client):
 
 def test_unknown_unit_is_rejected(client):
     token = login(client)
-    rejected = client.post(
-        "/api/crafts",
-        json=craft_payload(title="Wrong unit", unit="ft"),
-        headers=auth(token),
-    )
+    rejected = publish(client, token, title="Wrong unit", unit="ft")
     assert rejected.status_code == 422
     assert "unit" in rejected.text.lower()
     assert "Wrong unit" not in titles(client.get("/api/crafts", headers=auth(token)))
 
     # The dropdown value is "inch". A capitalised word is still that unit.
-    accepted = client.post(
-        "/api/crafts",
-        json=craft_payload(title="Inch bowl", unit="Inch"),
-        headers=auth(token),
-    )
-    assert accepted.status_code == 201, accepted.text
+    accepted = create_published(client, token, title="Inch bowl", unit="Inch")
+    assert accepted.status_code == 200, accepted.text
     assert accepted.json()["unit"] == "inch"
 
 
 def test_publish_needs_a_unit(client):
     token = login(client)
-    missing = client.post(
-        "/api/crafts",
-        json=craft_payload(title="No unit", height=10, width=12, unit=""),
-        headers=auth(token),
-    )
+    missing = publish(client, token, title="No unit", height=10, width=12, unit="")
     assert missing.status_code == 422
     assert any("unit" in msg.lower() for msg in missing.json()["detail"])
 
 
 def test_zero_depth_is_rejected(client):
     token = login(client)
-    rejected = client.post(
-        "/api/crafts",
-        json=craft_payload(title="Zero depth", depth=0),
-        headers=auth(token),
-    )
+    rejected = publish(client, token, title="Zero depth", depth=0)
     assert rejected.status_code == 422
 
 
@@ -136,12 +136,8 @@ def test_zero_depth_is_rejected(client):
 )
 def test_valid_youtube_link_is_saved(client, url):
     token = login(client)
-    created = client.post(
-        "/api/crafts",
-        json=craft_payload(title="With a video", youtube_url=url),
-        headers=auth(token),
-    )
-    assert created.status_code == 201, created.text
+    created = create_published(client, token, title="With a video", youtube_url=url)
+    assert created.status_code == 200, created.text
     body = created.json()
     assert body["youtube_url"] == url
     assert body["youtube_id"] == VIDEO
@@ -163,11 +159,7 @@ def test_valid_youtube_link_is_saved(client, url):
 )
 def test_invalid_youtube_link_is_rejected(client, url):
     token = login(client)
-    rejected = client.post(
-        "/api/crafts",
-        json=craft_payload(title="Bad video", youtube_url=url, status="draft"),
-        headers=auth(token),
-    )
+    rejected = publish(client, token, title="Bad video", youtube_url=url)
     assert rejected.status_code == 422
     assert "youtube" in rejected.text.lower()
     mine = client.get("/api/crafts?mine=true", headers=auth(token)).json()
@@ -177,19 +169,17 @@ def test_invalid_youtube_link_is_rejected(client, url):
 def test_pattern_is_saved_and_searchable(client):
     token = login(client)
     pattern = "green kilim with yellow and blue crosses"
-    created = client.post(
-        "/api/crafts",
-        json=craft_payload(
-            title="Patterned kilim",
-            height=410,
-            width=820,
-            depth=None,
-            unit="cm",
-            pattern=f"  {pattern}  ",
-        ),
-        headers=auth(token),
+    created = create_published(
+        client,
+        token,
+        title="Patterned kilim",
+        height=410,
+        width=820,
+        depth=None,
+        unit="cm",
+        pattern=f"  {pattern}  ",
     )
-    assert created.status_code == 201, created.text
+    assert created.status_code == 200, created.text
     body = created.json()
     assert body["pattern"] == pattern
     assert body["dimensions"] == "410 × 820 cm"

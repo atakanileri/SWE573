@@ -2,7 +2,7 @@
 
 These live in the craft_details table, not as new columns on crafts.
 create_all creates a missing table. It does not add a column to a table
-that already has rows. See docs/adr/010-craft-details.md.
+that already has rows. See docs/adr/013-craft-details.md.
 
 Publishing needs a unit and either both height and width, or a diameter.
 Depth is optional, so a flat piece such as a kilim can leave it empty.

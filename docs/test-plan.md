@@ -42,6 +42,8 @@ The tests do not start Postgres. `test_render_postgres_url_names_the_driver` onl
 
 `backend/tests/test_reports.py` is the report queue. A person can report a published post once. A second report on the same post is 409. An admin can list open reports and dismiss one. An admin can hide the post, restore it, and delete it. Someone who is not an admin gets 403 on the admin routes, and a missing token gets 401.
 
+`backend/tests/test_stories_comments.py` is stories and comments on a published post (issue #28). A logged-in user, including the author, can add either. The list is newest first and shows the author name and the date. The writer can delete their own. Someone else gets 403. An admin can delete any. A missing token is 401. Empty or blank text is 422. A draft is 400. The craft's backstory is unchanged. Deleting the post removes both lists.
+
 `backend/tests/test_tag_approval.py` is the vocabulary story: picking from the official list, the demo account is the admin, a proposal stays pending, a non-admin gets 403, reject, an admin adds a name directly, bad or duplicate names, proposals are private unless you are the admin, and startup still fills the lists and the admin row when users already exist.
 
 `backend/tests/test_settings.py` is the environment: SQLite URLs stay as they are, a Postgres URL gets the driver name, a missing `DATABASE_URL` means the SQLite file, and `DEMO_EMAIL` / `DEMO_PASSWORD` can replace the test login on a fresh database.
@@ -53,7 +55,7 @@ I kept the tests on the API. There is no browser runner, so these are not checke
 - The preview button. It only opens the popup with what is typed (`frontend/app.js`).
 - Layout on a phone. The CSS has two breakpoints. I have not written a test for that, and I have not recorded a phone pass in the user tests below.
 - Accessibility beyond what happens to be in the HTML (labels, some alt text).
-- Image resizing, analytics, a real map, and password-reset email. Those are not built, so there is nothing to pass. Report review is built and is covered by `test_reports.py`.
+- Image resizing, a real map, and password-reset email. Those are not built, so there is nothing to pass. Report review is covered by `test_reports.py`. Admin traffic numbers are covered by `test_analytics.py`.
 - That a stored password is the hash and not the plain text. Login rejects a wrong password, and the register response does not contain `password_hash`. The hash function itself is in `backend/app/auth.py` and described in ADR 003.
 - A second click through Postgres. `test_render_postgres_url_names_the_driver` only checks that a Render-style URL is rewritten. The tests themselves use SQLite. The live site is the Postgres run. See below.
 
@@ -87,7 +89,7 @@ The story: someone looks up a kilim, saves an unfinished post, finishes it, a se
 | 4 | Search for `wool`. | Published textile posts. A draft, if you already made one, does not show up here. | _(fill in)_ |
 | 5 | Favorite the kilim, open Favorites, then favorite it again. | It appears under Favorites, then leaves that list. | _(fill in)_ |
 | 6 | + New Craft. Type only a title, for example "Child's woven belt". Save as Draft. | It is under My drafts. Browse does not show it. | _(fill in)_ |
-| 7 | Open that draft, Edit, fill the required fields (description, category Textiles, tag wool, height and width or a diameter, a unit, colors, tools, backstory, location). Publish. | It leaves My drafts and shows up in the feed. Depth can stay empty. | _(fill in)_ |
+| 7 | Open that draft, Edit, fill the required fields (description, category Textiles, tag wool, height and width or a diameter, a unit, colors, tools, backstory, location, and at least one photo). Publish. | It leaves My drafts and shows up in the feed. Depth can stay empty. | _(fill in)_ |
 | 8 | Try to publish a new post with the location left empty. | The form rejects it. The post is not in the feed. | _(fill in)_ |
 | 9 | Log out. Register a second account. From New Craft, propose a tag such as `copper`. | It does not appear as a chip you can pick. | _(fill in)_ |
 | 10 | Log out, log in as the demo account, open Proposals, Approve that tag. | The tag can be picked on a new post. | _(fill in)_ |
