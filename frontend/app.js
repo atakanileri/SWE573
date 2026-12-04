@@ -312,7 +312,8 @@ function fillDetail(craft, preview) {
     note +
     '<div class="mini"><div class="' + (placed ? "mpin" : "mpin ghost") + '" style="' + pinStyle(craft.latitude, craft.longitude) + '"></div>' +
     '<div class="mlbl">' + esc(craft.location_text || "Location not set") + "</div></div>" +
-    '<div style="margin-top:16px">' + actions + "</div></div></div>";
+    '<div style="margin-top:16px">' + actions + "</div></div></div>" +
+    talkSection(preview, craft);
   $("ovDet").classList.add("open");
   const close = $("closeDet");
   if (close) close.addEventListener("click", function () { closeOv("ovDet"); });
@@ -324,6 +325,115 @@ function fillDetail(craft, preview) {
   if (edit) edit.addEventListener("click", function () { closeOv("ovDet"); openForm(craft); });
   const del = $("detDelete");
   if (del) del.addEventListener("click", function () { deleteCraft(craft); });
+  if (!preview && craft.status === "published") wireTalk(craft.id);
+}
+
+// Stories and comments sit under the post. They are not the backstory,
+// and they are not nested in each other. The API returns newest first.
+function talkSection(preview, craft) {
+  if (preview || craft.status !== "published") return "";
+  return (
+    '<section class="talk" id="craftTalk">' +
+    '<div class="talk-col">' +
+    "<h2>Stories</h2>" +
+    '<p class="hint">Your own experience with this craft, or a similar one. Separate from the backstory above. No replies. Newest first.</p>' +
+    '<ul id="storyList" class="talk-list"></ul>' +
+    '<label class="sr" for="storyBody">Your story</label>' +
+    '<textarea id="storyBody" rows="3" maxlength="2000" placeholder="What was it like to make or use a craft like this?"></textarea>' +
+    '<button type="button" class="b" id="addStory">Add story</button>' +
+    "</div>" +
+    '<div class="talk-col">' +
+    "<h2>Comments</h2>" +
+    '<p class="hint">A short note on this post. Not a reply, and not a story. Newest first.</p>' +
+    '<ul id="commentList" class="talk-list"></ul>' +
+    '<label class="sr" for="commentBody">Your comment</label>' +
+    '<textarea id="commentBody" rows="2" maxlength="1000" placeholder="Write a comment…"></textarea>' +
+    '<button type="button" class="b" id="addComment">Add comment</button>' +
+    "</div></section>"
+  );
+}
+
+function shortDate(value) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  return date.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+}
+
+function renderEntries(listId, rows) {
+  const list = $(listId);
+  if (!list) return;
+  if (!rows.length) {
+    list.innerHTML = '<li class="talk-empty">Nothing here yet.</li>';
+    return;
+  }
+  const admin = me && me.is_admin;
+  list.innerHTML = rows.map(function (row) {
+    const canDelete = row.mine || admin;
+    const button = canDelete
+      ? ' · <button type="button" class="link" data-delete-entry="' + row.id + '">Delete</button>'
+      : "";
+    return (
+      '<li class="talk-item"><p>' + esc(row.body) + "</p>" +
+      '<div class="talk-meta">' + esc(row.author_name) + " · " + esc(shortDate(row.created_at)) +
+      button + "</div></li>"
+    );
+  }).join("");
+}
+
+async function loadEntries(craftId, kind, listId) {
+  const res = await api("GET", "/api/crafts/" + craftId + "/" + kind);
+  if (!res.ok) {
+    if (!res.loggedOut) toast(errorText(res.data));
+    return;
+  }
+  renderEntries(listId, res.data || []);
+}
+
+async function addEntry(craftId, kind, fieldId, listId) {
+  const field = $(fieldId);
+  const text = field.value.trim();
+  if (!text) {
+    toast("Write something first.");
+    return;
+  }
+  const res = await api("POST", "/api/crafts/" + craftId + "/" + kind, { body: text });
+  if (!res.ok) {
+    if (!res.loggedOut) toast(errorText(res.data));
+    return;
+  }
+  field.value = "";
+  await loadEntries(craftId, kind, listId);
+}
+
+async function deleteEntry(craftId, kind, entryId, listId, noun) {
+  if (!confirm("Delete this " + noun + "?")) return;
+  const res = await api("DELETE", "/api/crafts/" + craftId + "/" + kind + "/" + entryId);
+  if (!res.ok) {
+    if (!res.loggedOut) toast(errorText(res.data));
+    return;
+  }
+  await loadEntries(craftId, kind, listId);
+}
+
+function wireTalk(craftId) {
+  $("addStory").addEventListener("click", function () {
+    addEntry(craftId, "stories", "storyBody", "storyList");
+  });
+  $("addComment").addEventListener("click", function () {
+    addEntry(craftId, "comments", "commentBody", "commentList");
+  });
+  $("storyList").addEventListener("click", function (event) {
+    const button = event.target.closest("[data-delete-entry]");
+    if (!button) return;
+    deleteEntry(craftId, "stories", button.getAttribute("data-delete-entry"), "storyList", "story");
+  });
+  $("commentList").addEventListener("click", function (event) {
+    const button = event.target.closest("[data-delete-entry]");
+    if (!button) return;
+    deleteEntry(craftId, "comments", button.getAttribute("data-delete-entry"), "commentList", "comment");
+  });
+  loadEntries(craftId, "stories", "storyList");
+  loadEntries(craftId, "comments", "commentList");
 }
 
 async function openDetail(id) {
