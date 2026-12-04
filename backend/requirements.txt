@@ -8,3 +8,7 @@ email-validator==2.4.0
 psycopg[binary]==3.3.9
 httpx==0.28.1
 pytest==9.2.0
+# FastAPI 0.163 calls OpenTelemetry get_logger with positional arguments.
+# opentelemetry-api 1.46 made those keyword-only, and every request then
+# crashes. 1.44 matches the schema URL this FastAPI version was written for.
+opentelemetry-api==1.44.0

@@ -105,7 +105,7 @@ Users need an account to see content on the site. This was decided in `stakehold
 
 These are still open. Decisions made for the MVP are in the changelog below.
 
-- What exactly should "traffic/analytics" include? Issue #17.
+- What exactly should "traffic/analytics" include? Decided for issue #17. See the changelog: visits, new users, and new published posts, each as a total plus the last 7 days and the last 30 days.
 - Should the map show the exact location, or a rough area? Issue #18. A location is still required to publish (FR-07). The map itself is not built.
 
 ## 7. Changelog since Milestone 1
@@ -120,3 +120,13 @@ Two questions from the Milestone 1 list are decided:
 FR-23 is still a Must. The running site stores an optional image URL and does not require a photo. That gap is recorded in the milestone report. It is not a change to the requirement.
 
 Report review (FR-20 and FR-21) did not change the wording here either. The implementation reuses `crafts.status` (`hidden`) and deletes a report row when it is resolved, because `create_all` will not add a column on the live database. That decision is ADR 009, merged in pull request #22.
+
+### FR-22 status
+
+Implemented. An admin opens **Traffic** in the account menu and sees three numbers: visits, new users, and new published posts. Each number is a total, the last 7 days, and the last 30 days.
+
+A visit is one row in the new `visits` table: a short page name and a timestamp. No IP address and no user id are stored. `POST /api/visits` writes that row and does not need a login, because the landing page counts too. `create_all` creates the table on the database that is already running. The old demo counter is a different table and is not these numbers.
+
+A new user is a row in `users`, by `created_at`. A new post is a `crafts` row whose status is `published`, also by `created_at`. Drafts and hidden posts are left out. There is no `published_at` column, because `create_all` would not add one.
+
+`GET /api/admin/analytics` is the only read. A missing token is 401. Anyone who is not an admin gets 403, and the menu item stays hidden for them. The note is `docs/adr/010-analytics.md`.
