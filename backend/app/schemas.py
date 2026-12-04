@@ -33,16 +33,31 @@ class CountWindow(BaseModel):
     last_30_days: int
 
 
+class DayCount(BaseModel):
+    """One UTC calendar day on the traffic graph.
+
+    A day with no rows is still included, and its counts are zero, so the
+    line has a point for every day.
+    """
+
+    date: str
+    visits: int
+    new_users: int
+    new_posts: int
+
+
 class AnalyticsOut(BaseModel):
     """Traffic numbers for the admin page.
 
     `new_posts` counts crafts whose status is published. Drafts and hidden
     posts are left out. Visits are rows in `visits`, not the demo counter.
+    `days` is the last 30 UTC dates, oldest first, including quiet days.
     """
 
     visits: CountWindow
     new_users: CountWindow
     new_posts: CountWindow
+    days: list[DayCount]
 
 
 class UserOut(BaseModel):

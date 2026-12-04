@@ -9,7 +9,7 @@ The old counter table is the demo button. These routes do not read it.
 `visits` is a new table, so create_all adds it on the running database.
 """
 
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Response
@@ -18,7 +18,10 @@ from sqlalchemy.orm import Session as DbSession
 from app.auth import get_current_user, is_admin
 from app.database import get_db
 from app.models import Craft, User, Visit, utcnow
-from app.schemas import AnalyticsOut, CountWindow, VisitIn
+from app.schemas import AnalyticsOut, CountWindow, DayCount, VisitIn
+
+# Points on the graph: today and the 29 UTC dates before it.
+CHART_DAYS = 30
 
 router = APIRouter(tags=["analytics"])
 
@@ -63,6 +66,38 @@ def _counts(times: list[datetime], now: datetime) -> CountWindow:
     )
 
 
+def _per_day(times: list[datetime], days: list[date]) -> dict[date, int]:
+    counts = {day: 0 for day in days}
+    for value in times:
+        day = _as_utc(value).date()
+        if day in counts:
+            counts[day] += 1
+    return counts
+
+
+def _daily(
+    visit_times: list[datetime],
+    user_times: list[datetime],
+    post_times: list[datetime],
+    now: datetime,
+) -> list[DayCount]:
+    """Thirty UTC dates ending today. A date with no rows is still a point."""
+    today = _as_utc(now).date()
+    days = [today - timedelta(days=offset) for offset in range(CHART_DAYS - 1, -1, -1)]
+    visits = _per_day(visit_times, days)
+    users = _per_day(user_times, days)
+    posts = _per_day(post_times, days)
+    return [
+        DayCount(
+            date=day.isoformat(),
+            visits=visits[day],
+            new_users=users[day],
+            new_posts=posts[day],
+        )
+        for day in days
+    ]
+
+
 def _page_name(path: str) -> str:
     name = path.strip().lower()
     if name in PAGE_NAMES:
@@ -93,9 +128,11 @@ def read_analytics(
 ) -> AnalyticsOut:
     """Visits, new users, and new published posts.
 
-    Each block is a total, the last 7 days, and the last 30 days. A new
-    post is a craft with status `published`. Drafts and hidden posts are
-    not counted. Only an admin can call this.
+    Each block is a total, the last 7 days, and the last 30 days. `days`
+    is one object per UTC date for the last 30 dates, oldest first. A
+    quiet day is included with zeros. A new post is a craft with status
+    `published`. Drafts and hidden posts are not counted. Only an admin
+    can call this.
     """
     _require_admin(db, user)
     now = utcnow()
@@ -109,4 +146,5 @@ def read_analytics(
         visits=_counts(visit_times, now),
         new_users=_counts(user_times, now),
         new_posts=_counts(post_times, now),
+        days=_daily(visit_times, user_times, post_times, now),
     )

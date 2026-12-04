@@ -18,7 +18,11 @@ Three numbers, each as a total, the last 7 days, and the last 30 days.
 - New users. Rows in `users`, counted by `created_at`. That column was already there.
 - New published posts. Rows in `crafts` whose `status` is `published`, counted by `created_at`. Drafts and hidden posts are left out. There is no `published_at` column, and `create_all` would not add one, so a draft that is published later is dated from when the row was created.
 
-`GET /api/admin/analytics` checks the `admins` table, the same check as reports and tag approval. A missing token is 401. Anyone else is 403. The account menu shows **Traffic** only when `is_admin` is true. The page is a table. The bars are a CSS width. There is no chart library.
+`GET /api/admin/analytics` checks the `admins` table, the same check as reports and tag approval. A missing token is 401. Anyone else is 403. The account menu shows **Traffic** only when `is_admin` is true. The page has a summary table and a graph.
+
+The graph is the last 30 UTC dates, oldest first, ending today. Each date is one point, including a date where every count is zero, so the line does not skip a quiet day. The three lines are visits, new users, and new published posts. The same admin check covers this list: it is a field on the same response, not a second route.
+
+The lines are an inline SVG drawn in `frontend/app.js`. The x position is the day index. The y position is the count divided by the tallest count. A legend under the graph names the three strokes (solid, dashed, dotted). There is no chart library and no script loaded from a CDN.
 
 The counter routes stay. Nothing in this feature reads `counter`.
 
@@ -38,7 +42,7 @@ Storing the IP, or a hash of it, to count unique visitors. The requirement says 
 
 A `published_at` column so a draft counts from the day it goes live. That column would be missing on the live `crafts` table. `created_at` plus `status == published` is the count that works on both databases.
 
-A charting library. The page is three rows. A table is enough, and the frontend has no build step.
+Chart.js from a CDN. That would draw the lines for me. I would then have to explain someone else's API, what happens when the CDN is down, and why the page asks another site for a script. The data is thirty numbers. Mapping a day to an x coordinate and a count to a y coordinate is short enough to read aloud from `drawTrafficChart`. The summary table is still there for the totals.
 
 ## What I might regret
 
