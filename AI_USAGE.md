@@ -43,6 +43,13 @@ Later tool commits are co-authored by `atakanileri`, not by `ahesteinternal`. I 
 - Level of reliance: high. The commit is authored by Cursor Agent. I did not see an `ahesteinternal` trailer on this commit.
 - How it was validated and what I changed: `pytest -v` on that commit, 30 November 2026, 39 passed. The tests are `backend/tests/test_reports.py` (report once, dismiss, hide, restore, delete, 403). Hiding reuses `crafts.status` (`hidden`) and resolving a report deletes the row, for the same `create_all` reason as the drafts and the tags. I also called the routes locally and copied the responses into `docs/api-examples.md`. The work was merged in pull request #22. When I checked the live site just after that, the admin routes were not listed yet.
 
+## Map on the post (issue #18)
+
+- Tool: Cursor cloud agent (Cursor coding agent).
+- Task: replace the grey grid with a Leaflet map and OpenStreetMap tiles, on the craft form and the post page. The author chooses an exact pin or an area of 1 to 50 km. Other people see the pin, or only the circle. The place name stays required to publish. Existing posts that already have coordinates stay pins. Commits `616a24a` (the `craft_locations` table and the API), `026f618` (the tests), `25385df` (the page). ADR 010.
+- Level of reliance: major generation. The cloud agent wrote the model, the routes, the tests, the page, and the ADR.
+- How it was validated and what I changed: I review this before merging. I read ADR 010 against the `create_all` limit (a new table, not a new column on `crafts`). I run `pytest -v` from `backend/` and expect the location tests in `backend/tests/test_location.py` to pass with the rest of the suite. I log in, open a post that already has coordinates and check the pin, then publish one area and open it as a second account and check that the circle has no pin. The home page stays the card grid. I do not treat the generated code as correct until those checks pass.
+
 ## This documentation
 
 - Tool: Cursor coding agent.

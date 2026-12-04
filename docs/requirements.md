@@ -106,7 +106,7 @@ Users need an account to see content on the site. This was decided in `stakehold
 These are still open. Decisions made for the MVP are in the changelog below.
 
 - What exactly should "traffic/analytics" include? Issue #17.
-- Should the map show the exact location, or a rough area? Issue #18. A location is still required to publish (FR-07). The map itself is not built.
+- Should the map show the exact location, or a rough area? Decided in December 2026, below. Issue #18.
 
 ## 7. Changelog since Milestone 1
 
@@ -120,3 +120,8 @@ Two questions from the Milestone 1 list are decided:
 FR-23 is still a Must. The running site stores an optional image URL and does not require a photo. That gap is recorded in the milestone report. It is not a change to the requirement.
 
 Report review (FR-20 and FR-21) did not change the wording here either. The implementation reuses `crafts.status` (`hidden`) and deletes a report row when it is resolved, because `create_all` will not add a column on the live database. That decision is ADR 009, merged in pull request #22.
+
+The map question from the list above is decided (issue #18, ADR 010):
+
+- FR-07 is unchanged. A post still cannot be published without a place name (`location_text`). A pin or an area is optional. The server still rejects a publish when that name is empty.
+- FR-15 is implemented. The craft form and the post page show a Leaflet map with OpenStreetMap tiles. The author chooses an exact pin or an area of 1 to 50 km. Other people see the pin, or only the circle when the author chose an area. The home page stays a card grid. The choice is a row in a new `craft_locations` table. `create_all` creates that table. It would not have added a column to `crafts` on the database that is already running.

@@ -86,6 +86,10 @@ Response `201`:
   "location_text": "Toros, Mersin",
   "latitude": 36.8,
   "longitude": 34.0,
+  "location_mode": "pin",
+  "radius_km": null,
+  "circle_latitude": null,
+  "circle_longitude": null,
   "status": "published",
   "card_height": 240,
   "author_name": "Atakan İ.",
@@ -94,6 +98,8 @@ Response `201`:
   "created_at": "2026-11-30T09:07:00.476776"
 }
 ```
+
+`location_mode`, `radius_km`, `circle_latitude` and `circle_longitude` are the map fields from issue #18. They were not in the 30 November transcript. This request did not send a mode. A post that already has coordinates, and no row in `craft_locations`, comes back as a pin. An area is section 5. Swagger at `/docs` shows the same fields.
 
 The same call with an empty `location_text` (and no latitude or longitude) came back `422`:
 
@@ -206,3 +212,39 @@ Response `201`:
 ```
 
 Hide deletes the open report rows and sets `crafts.status` to `hidden`. Dismiss would have deleted only that report and left the post published. A non-admin calling the admin routes gets 403. Those paths are in `backend/tests/test_reports.py`.
+
+## 5. Pin or area — `POST /api/crafts`
+
+The place name is still required. `location_mode` is optional. `pin` stores the latitude and longitude as an exact point and must not include `radius_km`. `area` needs that point as the center and a `radius_km` from 1 to 50. The shapes below are what the route returns. The checks are in `backend/tests/test_location.py`.
+
+An area, as the author sends it:
+
+```json
+{
+  "location_text": "Toros, Mersin",
+  "latitude": 36.8,
+  "longitude": 34.0,
+  "location_mode": "area",
+  "radius_km": 12
+}
+```
+
+The author reading that post back gets the center in `latitude` and `longitude`, so Edit can open the same point. They also get `circle_latitude` and `circle_longitude` (the same center) and `radius_km` 12.
+
+Someone else reading it gets:
+
+```json
+{
+  "location_text": "Toros, Mersin",
+  "latitude": null,
+  "longitude": null,
+  "location_mode": "area",
+  "radius_km": 12,
+  "circle_latitude": 36.8,
+  "circle_longitude": 34.0
+}
+```
+
+`latitude` and `longitude` are the exact pin, and they are empty here. The page draws the circle from the circle fields and does not drop a marker. The center is still in those circle fields, because a circle has to have one. That limit is ADR 010.
+
+A radius of 0 or 51 is a 422. So is a pin that includes a radius, and an area with no center. An empty `location_text` on a publish is still a 422 even when the pin is set.
