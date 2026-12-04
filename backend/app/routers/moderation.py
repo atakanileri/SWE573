@@ -23,6 +23,7 @@ from app.models import (
     CraftComment,
     CraftDetail,
     CraftImage,
+    CraftLocation,
     CraftStory,
     Favorite,
     Report,
@@ -199,6 +200,11 @@ def delete_any_craft(
     craft = db.get(Craft, craft_id)
     if craft is None:
         raise HTTPException(status_code=404, detail="Craft not found.")
+    # The location row and the size row both point at this craft.
+    # Delete them first, or the database refuses the craft delete.
+    detail = db.get(CraftLocation, craft.id)
+    if detail is not None:
+        db.delete(detail)
     db.query(CraftDetail).filter(CraftDetail.craft_id == craft.id).delete()
     db.query(Favorite).filter(Favorite.craft_id == craft.id).delete()
     db.query(Report).filter(Report.craft_id == craft.id).delete()

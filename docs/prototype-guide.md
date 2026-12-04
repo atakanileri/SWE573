@@ -15,7 +15,7 @@ I left these out so the prototype stayed a prototype.
 - No following, no notifications, no "regions" feature. The requirements don't ask for those.
 - Email verification is a stub. Register marks the account verified immediately. See `docs/adr/003-auth.md`.
 - No password reset email.
-- The map on a post is a grid with a pin, not a real map. The location text (and optional lat/lng) is what is stored.
+- The form and the post page show a Leaflet map (OpenStreetMap tiles). The author picks an exact pin or an area of 1 to 50 km. Other people see the pin, or only the circle. The home page is still the card grid. The place name is still required to publish. ADR 014.
 - There is still no screen to appoint another admin. The demo account is the one with the `admins` row.
 - The database is not backed up on a schedule. The deployed site is HTTPS because Render terminates TLS. The free Render database expires; see `docs/adr/007-deploy.md`.
 
@@ -175,7 +175,7 @@ Or from `backend/`, with the dependencies installed:
 pytest -v
 ```
 
-`tests/conftest.py` points `DATABASE_URL` at a temporary file for each test and starts the app with FastAPI's TestClient, so the tests hit the real routes. They cover health, the counter, the docs page, login, the seeded feed, creating a post, the location rule, drafts (save an unfinished one, hide it from the feed and from search, edit it, reject a publish that is still incomplete, then publish it), edit/delete permissions, search, favorites, reports (file one, refuse a duplicate, admin list, dismiss, hide, restore, delete, and the 403), logout, and tag approval (propose, the 403 for a non-admin, approve, reject). `tests/test_drafts.py` is the draft file. `tests/test_tag_approval.py` is the tag file. `tests/test_reports.py` is the report file. `tests/test_stories_comments.py` is stories and comments (create, list newest first, delete your own, refuse someone else's, admin delete, anonymous 401, empty text 422). The draft file also calls `check_rules` directly, which is the same check the routes use. On 30 November 2026 that suite was 39 passed, before the story and comment tests. See `docs/test-results.txt`.
+`tests/conftest.py` points `DATABASE_URL` at a temporary file for each test and starts the app with FastAPI's TestClient, so the tests hit the real routes. They cover health, the counter, the docs page, login, the seeded feed, creating a post, the location rule, drafts (save an unfinished one, hide it from the feed and from search, edit it, reject a publish that is still incomplete, then publish it), edit/delete permissions, search, favorites, reports (file one, refuse a duplicate, admin list, dismiss, hide, restore, delete, and the 403), logout, and tag approval (propose, the 403 for a non-admin, approve, reject). `tests/test_drafts.py` is the draft file. `tests/test_tag_approval.py` is the tag file. `tests/test_reports.py` is the report file. `tests/test_stories_comments.py` is stories and comments (create, list newest first, delete your own, refuse someone else's, admin delete, anonymous 401, empty text 422). `tests/test_location.py` is the pin, the radius, and who can see an exact point. The draft file also calls `check_rules` directly, which is the same check the routes use. On 30 November 2026 that suite was 39 passed, before the story, comment, and map tests. See `docs/test-results.txt`.
 
 ## Demo account
 

@@ -8,7 +8,7 @@ This repo is the assignment for the class with the code SWE573 (Software Develop
 
 The site is a working version of the Indigenous Crafts & Arts website. People log in, browse a masonry feed of crafts, open a post, publish a new one, or save a draft and publish it later. They can propose a tag or category, and the demo account can approve it. There is a FastAPI backend, a database (SQLite on your machine, Postgres on the deployed site), and a plain HTML page that calls the API.
 
-Some requirements are still missing: real email verification and a real map. The demo admin can open **Traffic** for visit, new-user, and new-post counts. People can report a published post, and the demo account can dismiss the report or hide the post. `docs/prototype-guide.md` explains what is here and what is not, and `docs/adr/` is where I wrote down why I picked this stack.
+Some requirements are still missing: real email verification. The demo admin can open **Traffic** for visit, new-user, and new-post counts. The form and the post page show a real map (Leaflet, OpenStreetMap). The author can set an exact pin or an area of 1 to 50 km. Other people see the pin, or only the circle. The home page is still the card grid. Publishing needs at least one photo. People can report a published post, and the demo account can dismiss the report or hide the post. A published post also has stories and comments. `docs/prototype-guide.md` explains what is here and what is not, and `docs/adr/` is where I wrote down why I picked this stack.
 
 The public site is deployed on Render, at the address above. Local Docker Compose still uses SQLite. Why the deployed database is Postgres is in `docs/adr/007-deploy.md`.
 

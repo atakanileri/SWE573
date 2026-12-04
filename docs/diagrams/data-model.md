@@ -6,6 +6,7 @@ The tables as they are in `backend/app/models.py`. A short explanation is in `do
 erDiagram
   users ||--o{ sessions : "login token"
   users ||--o{ crafts : writes
+  crafts ||--o| craft_locations : "pin or area"
   users ||--o| admins : "admin row, if any"
   users ||--o{ vocabulary : "may propose"
   users ||--o{ favorites : marks
@@ -37,7 +38,14 @@ erDiagram
     json tags
     string dimensions
     string location_text
+    float latitude
+    float longitude
     string image_url
+  }
+  craft_locations {
+    int craft_id
+    string mode
+    float radius_km
   }
   craft_details {
     float height
@@ -98,3 +106,5 @@ erDiagram
 `craft_details` is optional and there is at most one row per craft. A post from before that table has no row. The page then shows `crafts.dimensions`, the old text. A new post still writes a short line into that column, such as `120 × 180 cm`. Height, width, depth, diameter, the unit, the pattern, and the YouTube link are the columns on `craft_details`. ADR 013.
 
 `craft_stories` and `craft_comments` are flat lists on a published post. A story is one person's own experience with that craft, or a similar one. A comment is an ordinary note. Neither table has a parent id, so there are no replies. The author's backstory stays a column on `crafts`. Deleting the post deletes the rows in both tables. ADR 012.
+
+`craft_locations.mode` is `pin` or `area`. `radius_km` is only set for an area. A craft with no row there, and with latitude and longitude, is shown as a pin. ADR 014.

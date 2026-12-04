@@ -72,6 +72,13 @@ Later tool commits are co-authored by `atakanileri`, not by `ahesteinternal`. I 
 - Level of reliance: major generation. The mockups and the restyle were AI-generated.
 - How it was validated and what I still have to do: I selected the design. I still need to review the pages myself, including at phone width, and confirm the clicks are unchanged (search, chips, open a post, save a draft, publish, log in, report). Pytest does not look at CSS. I should run it before I merge.
 
+## Map on the post (issue #18)
+
+- Tool: Cursor cloud agent.
+- Task: replace the grey grid with a Leaflet map and OpenStreetMap tiles, on the craft form and the post page. The author chooses an exact pin or an area of 1 to 50 km. Other people see the pin, or only the circle. The place name stays required to publish. Existing posts that already have coordinates stay pins. The choice is a new `craft_locations` table. ADR 014, because ADR 010 is analytics, ADR 011 is photos, and ADR 012 is stories and comments.
+- Level of reliance: major generation. The cloud agent wrote the model, the routes, the tests, the page, and the ADR.
+- How it was validated and what I changed: I review this before merging. I read ADR 014 against the `create_all` limit (a new table, not a new column on `crafts`). I run `pytest -v` from `backend/` and expect the location tests in `backend/tests/test_location.py` to pass with the rest of the suite. Publishing in those tests saves a draft, uploads one photo, then publishes with a size (height and width, plus a unit), because a published post now needs both a photo and a size (FR-27, ADR 013). I log in, open a post that already has coordinates and check the pin, then publish one area and open it as a second account and check that the circle has no pin. The home page stays the card grid. I do not treat the generated code as correct until those checks pass.
+
 ## This documentation
 
 - Tool: Cursor coding agent.

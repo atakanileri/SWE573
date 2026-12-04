@@ -155,6 +155,22 @@ class CraftIn(BaseModel):
     location_text: str = Field(default="", max_length=200)
     latitude: float | None = Field(default=None, ge=-90, le=90)
     longitude: float | None = Field(default=None, ge=-180, le=180)
+    # pin: the point above is exact. area: that point is the center of a
+    # circle. Empty means the older request, with no row in craft_locations.
+    # A post that already has coordinates is still shown as a pin.
+    location_mode: Literal["pin", "area"] | None = Field(
+        default=None,
+        description=(
+            "pin stores an exact point. area stores a circle around that point. "
+            "Leave this empty to keep coordinates the way older posts did."
+        ),
+    )
+    radius_km: float | None = Field(
+        default=None,
+        ge=1,
+        le=50,
+        description="Kilometers for an area, from 1 to 50. Leave empty for a pin.",
+    )
     status: Literal["published", "draft"] = "published"
 
     @field_validator("unit", mode="before")
@@ -265,8 +281,33 @@ class CraftOut(BaseModel):
     backstory: str
     note: str
     location_text: str
-    latitude: float | None
-    longitude: float | None
+    # Exact point. Null when this person should not see a pin. That is
+    # everyone except the author, and only when location_mode is "area".
+    latitude: float | None = Field(
+        description="Exact pin. Null for other people when the author chose an area."
+    )
+    longitude: float | None = Field(
+        description="Exact pin. Null for other people when the author chose an area."
+    )
+    location_mode: Literal["pin", "area"] | None = Field(
+        description=(
+            "pin, area, or null when the post has no point. "
+            "Posts saved before the map, if they have coordinates, come back as pin."
+        )
+    )
+    radius_km: float | None = Field(
+        description="Circle radius in kilometers. Null unless location_mode is area."
+    )
+    # Center of the circle. The page draws the disk from these and does not
+    # drop a marker on them. Empty for a pin. For an area they are the same
+    # stored center the author set, including for other people, because a
+    # circle has to have a center. See docs/adr/014-map.md.
+    circle_latitude: float | None = Field(
+        description="Center of the area circle. Null for a pin."
+    )
+    circle_longitude: float | None = Field(
+        description="Center of the area circle. Null for a pin."
+    )
     status: str
     card_height: int
     author_name: str

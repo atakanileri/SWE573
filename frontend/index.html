@@ -8,6 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 </head>
 <body>
   <header id="hdr">
@@ -168,9 +169,20 @@
       <div class="f" id="fLoc">
         <label for="iLoc">Location <span class="req">*</span></label>
         <input id="iLoc" placeholder="Toros, Mersin">
-        <div class="mini map-pick" id="fMap">
-          <div class="mpin ghost" id="fPin"></div>
-          <div class="mlbl" id="fLocLbl">Click the map to place a sample pin (Toros, Mersin)</div>
+        <div class="loc-panel">
+        <div class="loc-mode" id="locMode">
+          <label><input type="radio" name="locMode" value="pin" checked> Exact pin</label>
+          <label><input type="radio" name="locMode" value="area"> Area</label>
+        </div>
+        <div id="fMap" class="real-map" role="application" aria-label="Map. Click to set the location."></div>
+        <p class="hint" id="fLocLbl">Click the map to drop a pin, or type a latitude and longitude. Publishing still needs the place name.</p>
+        <div class="radius-row hide" id="radiusRow">
+          <label for="iRadius">Radius <span class="opt">(1–50 km)</span></label>
+          <input type="range" id="iRadius" min="1" max="50" step="1" value="10">
+          <label class="sr" for="iRadiusNum">Radius in kilometers</label>
+          <input type="number" id="iRadiusNum" min="1" max="50" step="1" value="10">
+          <span id="radiusReadout">10 km</span>
+        </div>
         </div>
         <div class="row latlng">
           <div class="f">
@@ -306,6 +318,7 @@
   </div>
 
   <div class="toast" id="toast" role="status"></div>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
   <script src="/app.js"></script>
 </body>
 </html>
