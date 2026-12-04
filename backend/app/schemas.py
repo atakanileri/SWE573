@@ -10,6 +10,8 @@ from typing import Literal
 
 from pydantic import BaseModel, EmailStr, Field, field_validator
 
+from app.craft_details import UNITS, youtube_video_id
+
 
 class HealthOut(BaseModel):
     status: str
@@ -96,12 +98,56 @@ class LoginIn(BaseModel):
 
 
 class CraftIn(BaseModel):
+    """A craft post.
+
+    To publish, send height and width, or a diameter, and a unit
+    (cm, mm, m, or inch). Depth is optional. pattern and youtube_url
+    are optional. A draft only needs a title.
+    """
+
     title: str = Field(min_length=1, max_length=140)
     description: str = Field(default="", max_length=4000)
     image_url: str = Field(default="", max_length=500)
     category: str = Field(default="", max_length=80)
     tags: list[str] = Field(default_factory=list)
-    dimensions: str = Field(default="", max_length=120)
+    height: float | None = Field(
+        default=None,
+        gt=0,
+        le=1_000_000,
+        description="Height in the chosen unit. With width, this is enough to publish.",
+    )
+    width: float | None = Field(
+        default=None,
+        gt=0,
+        le=1_000_000,
+        description="Width in the chosen unit. With height, this is enough to publish.",
+    )
+    depth: float | None = Field(
+        default=None,
+        gt=0,
+        le=1_000_000,
+        description="Depth in the chosen unit. Leave empty for a flat piece such as a kilim.",
+    )
+    diameter: float | None = Field(
+        default=None,
+        gt=0,
+        le=1_000_000,
+        description="Diameter of a round piece. On its own this is enough to publish.",
+    )
+    unit: Literal["", "cm", "mm", "m", "inch"] = Field(
+        default="",
+        description="cm, mm, m, or inch. Required when the post is published.",
+    )
+    pattern: str = Field(
+        default="",
+        max_length=500,
+        description="Optional pattern, for example a green kilim with yellow and blue crosses.",
+    )
+    youtube_url: str = Field(
+        default="",
+        max_length=500,
+        description="Optional youtube.com or youtu.be link about making or using the craft.",
+    )
     colors: str = Field(default="", max_length=200)
     tools: str = Field(default="", max_length=300)
     backstory: str = Field(default="", max_length=4000)
@@ -127,11 +173,30 @@ class CraftIn(BaseModel):
     )
     status: Literal["published", "draft"] = "published"
 
+    @field_validator("unit", mode="before")
+    @classmethod
+    def clean_unit(cls, value: object) -> object:
+        if value is None:
+            return ""
+        if not isinstance(value, str):
+            raise ValueError("Pick a unit (cm, mm, m, or inch).")
+        cleaned = value.strip().lower()
+        if cleaned and cleaned not in UNITS:
+            raise ValueError("Pick a unit (cm, mm, m, or inch).")
+        return cleaned
+
+    @field_validator("pattern", "youtube_url", mode="before")
+    @classmethod
+    def empty_text_if_null(cls, value: object) -> object:
+        if value is None:
+            return ""
+        return value
+
     @field_validator(
         "title",
         "description",
         "category",
-        "dimensions",
+        "pattern",
         "colors",
         "tools",
         "backstory",
@@ -141,6 +206,16 @@ class CraftIn(BaseModel):
     @classmethod
     def strip_text(cls, value: str) -> str:
         return value.strip()
+
+    @field_validator("youtube_url")
+    @classmethod
+    def youtube_link(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            return ""
+        if youtube_video_id(value) is None:
+            raise ValueError("Use a youtube.com or youtu.be video link.")
+        return value
 
     @field_validator("image_url")
     @classmethod
@@ -189,7 +264,18 @@ class CraftOut(BaseModel):
     images: list[CraftImageOut] = Field(default_factory=list)
     category: str
     tags: list[str]
+    # Short size line. New posts fill this from the numbers ("120 × 180 cm").
+    # Older posts still have whatever text was saved before craft_details.
     dimensions: str
+    height: float | None = None
+    width: float | None = None
+    depth: float | None = None
+    diameter: float | None = None
+    unit: str = ""
+    pattern: str = ""
+    youtube_url: str = ""
+    # Set only when youtube_url is a video link. The page embeds this id.
+    youtube_id: str = ""
     colors: str
     tools: str
     backstory: str

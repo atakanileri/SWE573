@@ -3,22 +3,34 @@
 Drafts are a status on the same table, not a second table. A draft is
 returned only to its author. The public feed, search, and the category and
 tag chips only see published posts. Publishing checks the fields the
-requirements treat as mandatory (including a location and at least one
-uploaded photo). image_url is still accepted. It is only a display
-fallback for a post that has no row in craft_images.
+requirements treat as mandatory (including a location, a size of height
+and width or a diameter, and at least one uploaded photo). image_url is
+still accepted. It is only a display fallback for a post that has no row
+in craft_images.
 """
 
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Response
-from sqlalchemy import Text, cast, or_
+from sqlalchemy import Text, cast, exists, or_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session as DbSession
 
 from app.auth import get_current_user, is_admin
+from app.craft_details import format_dimensions, publish_dimension_errors, youtube_video_id
 from app.database import get_db
 from app.images import image_outs
-from app.models import Craft, CraftComment, CraftImage, CraftLocation, CraftStory, Favorite, Report, User
+from app.models import (
+    Craft,
+    CraftComment,
+    CraftDetail,
+    CraftImage,
+    CraftLocation,
+    CraftStory,
+    Favorite,
+    Report,
+    User,
+)
 from app.schemas import CraftIn, CraftOut, FavoriteOut, ReportIn, ReportOut
 from app.vocabulary import KIND_CATEGORY, KIND_TAG, official_names
 
@@ -67,8 +79,40 @@ def location_for_viewer(craft: Craft, owner: bool) -> dict:
     }
 
 
+def measurements(craft: Craft) -> dict:
+    """Structured fields, or blanks when this post has no detail row.
+
+    A seeded post, and any post saved before craft_details existed, has
+    no row. The page then shows craft.dimensions, the old text.
+    """
+    detail = craft.detail
+    if detail is None:
+        return {
+            "height": None,
+            "width": None,
+            "depth": None,
+            "diameter": None,
+            "unit": "",
+            "pattern": "",
+            "youtube_url": "",
+            "youtube_id": "",
+        }
+    url = detail.youtube_url or ""
+    return {
+        "height": detail.height,
+        "width": detail.width,
+        "depth": detail.depth,
+        "diameter": detail.diameter,
+        "unit": detail.unit or "",
+        "pattern": detail.pattern or "",
+        "youtube_url": url,
+        "youtube_id": youtube_video_id(url) or "",
+    }
+
+
 def to_out(craft: Craft, favorited: bool, owner: bool) -> CraftOut:
     location = location_for_viewer(craft, owner)
+    measured = measurements(craft)
     return CraftOut(
         id=craft.id,
         title=craft.title,
@@ -78,6 +122,14 @@ def to_out(craft: Craft, favorited: bool, owner: bool) -> CraftOut:
         category=craft.category or "",
         tags=list(craft.tags or []),
         dimensions=craft.dimensions or "",
+        height=measured["height"],
+        width=measured["width"],
+        depth=measured["depth"],
+        diameter=measured["diameter"],
+        unit=measured["unit"],
+        pattern=measured["pattern"],
+        youtube_url=measured["youtube_url"],
+        youtube_id=measured["youtube_id"],
         colors=craft.colors or "",
         tools=craft.tools or "",
         backstory=craft.backstory or "",
@@ -152,8 +204,9 @@ def check_rules(body: CraftIn, db: DbSession, craft_id: int | None = None) -> No
             errors.append("Pick a category before publishing.")
         if not body.tags:
             errors.append("Pick at least one tag before publishing.")
-        if not body.dimensions:
-            errors.append("Dimensions are required to publish.")
+        errors.extend(
+            publish_dimension_errors(body.height, body.width, body.diameter, body.unit)
+        )
         if not body.colors:
             errors.append("Colors are required to publish.")
         if not body.tools:
@@ -177,7 +230,7 @@ def apply_fields(craft: Craft, body: CraftIn) -> None:
     craft.image_url = body.image_url
     craft.category = body.category
     craft.tags = body.tags
-    craft.dimensions = body.dimensions
+    apply_details(craft, body)
     craft.colors = body.colors
     craft.tools = body.tools
     craft.backstory = body.backstory
@@ -217,6 +270,33 @@ def remove_location_detail(db: DbSession, craft_id: int) -> None:
     detail = db.get(CraftLocation, craft_id)
     if detail is not None:
         db.delete(detail)
+
+
+def apply_details(craft: Craft, body: CraftIn) -> None:
+    """Save the detail row, and a short size string on the old column.
+
+    A post from before this table may have only the text column. If this
+    save does not send a size, a pattern, or a video, that text is left
+    alone. Once a detail row exists, sending the fields empty clears it.
+    """
+    has_input = any(
+        value is not None for value in (body.height, body.width, body.depth, body.diameter)
+    ) or bool(body.unit or body.pattern or body.youtube_url)
+    if craft.detail is None and not has_input:
+        return
+    if craft.detail is None:
+        craft.detail = CraftDetail()
+    detail = craft.detail
+    detail.height = body.height
+    detail.width = body.width
+    detail.depth = body.depth
+    detail.diameter = body.diameter
+    detail.unit = body.unit
+    detail.pattern = body.pattern
+    detail.youtube_url = body.youtube_url
+    craft.dimensions = format_dimensions(
+        body.height, body.width, body.depth, body.diameter, body.unit
+    )
 
 
 def is_search_or_filter(q: str | None, category: str | None, tag: str | None) -> bool:
@@ -338,6 +418,13 @@ def list_crafts(
         query = query.filter(cast(Craft.tags, Text).like(f'%"{tag}"%'))
     if q and q.strip():
         pattern = _like(q.strip()[:100])
+        # dimensions is the short size line, including posts that only have
+        # the old text. pattern is on the detail row, so it is a separate
+        # lookup and does not duplicate crafts in the list.
+        pattern_text = exists().where(
+            CraftDetail.craft_id == Craft.id,
+            CraftDetail.pattern.ilike(pattern, escape="\\"),
+        )
         query = query.filter(
             or_(
                 Craft.title.ilike(pattern, escape="\\"),
@@ -345,8 +432,10 @@ def list_crafts(
                 Craft.location_text.ilike(pattern, escape="\\"),
                 Craft.backstory.ilike(pattern, escape="\\"),
                 Craft.category.ilike(pattern, escape="\\"),
+                Craft.dimensions.ilike(pattern, escape="\\"),
                 cast(Craft.tags, Text).ilike(pattern, escape="\\"),
                 User.display_name.ilike(pattern, escape="\\"),
+                pattern_text,
             )
         )
 
@@ -456,6 +545,7 @@ def delete_craft(
     if craft.author_id != user.id:
         raise HTTPException(status_code=403, detail="You can only delete your own posts.")
     remove_location_detail(db, craft.id)
+    db.query(CraftDetail).filter(CraftDetail.craft_id == craft.id).delete()
     db.query(Favorite).filter(Favorite.craft_id == craft.id).delete()
     db.query(Report).filter(Report.craft_id == craft.id).delete()
     db.query(CraftImage).filter(CraftImage.craft_id == craft.id).delete()

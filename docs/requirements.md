@@ -40,6 +40,7 @@ Users need an account to see content on the site. This was decided in `stakehold
 | FR-09 | Posters can see a list of their own posts and drafts. | Should |
 | FR-10 | Posters can edit or delete their own posts. | Should |
 | FR-23 | Posters must add at least one photo of the craft before publishing. | Must |
+| FR-27 | A published post records size as height and width, or a diameter, with a unit chosen from cm, mm, m, and inch. Depth may be empty. A pattern description and a YouTube link are optional. A YouTube link must be a youtube.com or youtu.be video, and a valid one is shown on the post. | Must |
 
 ### Drafts
 
@@ -128,8 +129,10 @@ Stories and comments (FR-24, FR-25, FR-26) are issue #28. They are two new table
 
 The map question from the list above is decided (issue #18, ADR 014):
 
-- FR-07 is unchanged. A post still cannot be published without a place name (`location_text`). A pin or an area is optional. The server still rejects a publish when that name is empty. Publishing also needs at least one photo (FR-23).
+- FR-07 is unchanged. A post still cannot be published without a place name (`location_text`). A pin or an area is optional. The server still rejects a publish when that name is empty. Publishing also needs at least one photo (FR-23) and a size (FR-27).
 - FR-15 is implemented. The craft form and the post page show a Leaflet map with OpenStreetMap tiles. The author chooses an exact pin or an area of 1 to 50 km. Other people see the pin, or only the circle when the author chose an area. The home page stays a card grid. The choice is a row in a new `craft_locations` table. `create_all` creates that table. It would not have added a column to `crafts` on the database that is already running.
+
+FR-27 is the structured size from issue #26. FR-24, FR-25, and FR-26 are already stories and comments, so this one is the next number. Height and width, or a diameter, plus a unit (`cm`, `mm`, `m`, or `inch`) are required to publish, and so is a photo (FR-23). Depth may be left empty, which is how a flat piece such as a kilim is published. Zero is not treated as "empty". An optional pattern description is stored and shown. An optional YouTube link is stored only when it is a youtube.com or youtu.be video link, and the post page embeds that video. These values are a new `craft_details` table, one row per post, because `create_all` will not add columns to the existing `crafts` table. The old `dimensions` text column stays. New posts also write a short line there (for example `120 × 180 cm`) so search and older posts still have a text size. The note is `docs/adr/013-craft-details.md`.
 
 ### FR-22 status
 
