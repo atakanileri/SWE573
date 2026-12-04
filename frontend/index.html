@@ -88,17 +88,59 @@
         </div>
       </div>
 
-      <div class="row">
+      <!-- Size, pattern, and video stay in this section so a later change
+           can add parts of a craft, or fields that depend on the category. -->
+      <section class="craft-details" id="craftDetails">
+        <h2>Size, pattern, and video</h2>
         <div class="f" id="fDim">
-          <label for="iDim">Dimensions <span class="req">*</span></label>
-          <input id="iDim" placeholder="120 cm × 180 cm">
-          <div class="errmsg">Dimensions are required.</div>
+          <label>Dimensions <span class="req">*</span></label>
+          <div class="row dims">
+            <div>
+              <label for="iHeight">Height</label>
+              <input id="iHeight" inputmode="decimal" placeholder="120">
+            </div>
+            <div>
+              <label for="iWidth">Width</label>
+              <input id="iWidth" inputmode="decimal" placeholder="180">
+            </div>
+            <div>
+              <label for="iDepth">Depth <span class="opt">(optional)</span></label>
+              <input id="iDepth" inputmode="decimal" placeholder="empty for a kilim">
+            </div>
+            <div>
+              <label for="iDiameter">Diameter <span class="opt">(round)</span></label>
+              <input id="iDiameter" inputmode="decimal" placeholder="30">
+            </div>
+            <div>
+              <label for="iUnit">Unit</label>
+              <select id="iUnit">
+                <option value="">Choose</option>
+                <option value="cm">cm</option>
+                <option value="mm">mm</option>
+                <option value="m">m</option>
+                <option value="inch">inch</option>
+              </select>
+            </div>
+          </div>
+          <p class="hint" id="dimLegacy"></p>
+          <p class="hint">Publish with height and width, or with a diameter. Depth can stay empty.</p>
+          <div class="errmsg">Add height and width, or a diameter, and pick a unit. Use a number greater than zero.</div>
         </div>
-        <div class="f" id="fCol">
-          <label for="iCol">Colors <span class="req">*</span></label>
-          <input id="iCol" placeholder="Madder red, indigo, natural">
-          <div class="errmsg">Colors are required.</div>
+        <div class="f" id="fPattern">
+          <label for="iPattern">Pattern <span class="opt">(optional)</span></label>
+          <input id="iPattern" maxlength="500" placeholder="green kilim with yellow and blue crosses">
         </div>
+        <div class="f" id="fYoutube">
+          <label for="iYoutube">YouTube link <span class="opt">(optional — making or using the craft)</span></label>
+          <input id="iYoutube" inputmode="url" placeholder="https://www.youtube.com/watch?v=…">
+          <div class="errmsg">Use a youtube.com or youtu.be video link.</div>
+        </div>
+      </section>
+
+      <div class="f" id="fCol">
+        <label for="iCol">Colors <span class="req">*</span></label>
+        <input id="iCol" placeholder="Madder red, indigo, natural">
+        <div class="errmsg">Colors are required.</div>
       </div>
 
       <div class="f" id="fTools">

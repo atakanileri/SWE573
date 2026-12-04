@@ -260,6 +260,91 @@ function renderGrid() {
     .join("");
 }
 
+function formatMeasure(value) {
+  if (value == null || value === "") return "";
+  const n = Number(value);
+  if (!Number.isFinite(n)) return String(value);
+  return String(n);
+}
+
+function hasStructuredSize(craft) {
+  return craft.height != null || craft.width != null || craft.depth != null
+    || craft.diameter != null || !!craft.unit;
+}
+
+function sizeHtml(craft) {
+  if (!hasStructuredSize(craft)) {
+    return '<div class="kv"><b>Dimensions</b>' + esc(craft.dimensions || "—") + "</div>";
+  }
+  const unit = craft.unit ? " " + esc(craft.unit) : "";
+  function line(label, value) {
+    const shown = value == null || value === "" ? "—" : esc(formatMeasure(value)) + unit;
+    return '<div class="kv"><b>' + label + "</b>" + shown + "</div>";
+  }
+  return line("Height", craft.height) +
+    line("Width", craft.width) +
+    line("Depth", craft.depth) +
+    line("Diameter", craft.diameter) +
+    '<div class="kv"><b>Unit</b>' + esc(craft.unit || "—") + "</div>";
+}
+
+function patternHtml(craft) {
+  if (!craft.pattern) return "";
+  return '<div class="para"><b>Pattern</b>' + esc(craft.pattern) + "</div>";
+}
+
+function youtubeIdFromUrl(url) {
+  let parsed;
+  try {
+    parsed = new URL(String(url || "").trim());
+  } catch (e) {
+    return "";
+  }
+  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return "";
+  const host = parsed.hostname.toLowerCase().replace(/^www\./, "");
+  const parts = parsed.pathname.split("/").filter(Boolean);
+  let id = "";
+  if (host === "youtu.be") {
+    id = parts[0] || "";
+  } else if (host === "youtube.com" || host === "m.youtube.com") {
+    if (parts.length === 0 || parts[0] === "watch") {
+      id = parsed.searchParams.get("v") || "";
+    } else if ((parts[0] === "embed" || parts[0] === "shorts" || parts[0] === "v" || parts[0] === "live") && parts[1]) {
+      id = parts[1];
+    }
+  }
+  return /^[A-Za-z0-9_-]{11}$/.test(id) ? id : "";
+}
+
+function videoHtml(craft) {
+  const id = craft.youtube_id || youtubeIdFromUrl(craft.youtube_url || "");
+  if (!id) return "";
+  let link = "";
+  const page = craft.youtube_url || "";
+  if (/^https?:\/\//i.test(page)) {
+    link = '<div class="hint"><a href="' + esc(page) + '" target="_blank" rel="noopener noreferrer">Open on YouTube</a></div>';
+  }
+  return '<div class="video"><iframe src="https://www.youtube.com/embed/' + encodeURIComponent(id) +
+    '" title="Video about this craft" allowfullscreen></iframe>' + link + "</div>";
+}
+
+function readMeasure(id) {
+  const raw = $(id).value.trim();
+  if (raw === "") return null;
+  const n = Number(raw);
+  if (!Number.isFinite(n) || n <= 0 || n > 1000000) return NaN;
+  return n;
+}
+
+function sizeIsOk(body, publish) {
+  const nums = [body.height, body.width, body.depth, body.diameter];
+  if (nums.some(function (n) { return Number.isNaN(n); })) return false;
+  if (!publish) return true;
+  const flat = body.height != null && body.width != null;
+  const round = body.diameter != null;
+  return (flat || round) && !!body.unit;
+}
+
 function pinStyle(lat, lng) {
   if (lat == null || lng == null || lat === "" || lng === "") return "left:50%;top:42%";
   const left = 18 + ((Number(lng) + 180) / 360) * 64;
@@ -305,7 +390,9 @@ function fillDetail(craft, preview) {
     '<div class="kv"><b>Category</b>' + esc(craft.category || "—") + "</div>" +
     '<div class="kv"><b>Tags</b>' + (tags || "—") + "</div>" +
     description +
-    '<div class="kv"><b>Dimensions</b>' + esc(craft.dimensions || "—") + "</div>" +
+    sizeHtml(craft) +
+    patternHtml(craft) +
+    videoHtml(craft) +
     '<div class="kv"><b>Colors</b>' + esc(craft.colors || "—") + "</div>" +
     '<div class="kv"><b>Tools</b>' + esc(craft.tools || "—") + "</div>" +
     '<div class="para"><b>Backstory</b>' + esc(craft.backstory || "—") + "</div>" +
@@ -437,7 +524,17 @@ async function openForm(craft) {
     setField("iTitle", craft.title);
     setField("iDesc", craft.description);
     setField("iPhoto", craft.image_url);
-    setField("iDim", craft.dimensions);
+    setField("iHeight", craft.height);
+    setField("iWidth", craft.width);
+    setField("iDepth", craft.depth);
+    setField("iDiameter", craft.diameter);
+    setField("iUnit", craft.unit);
+    setField("iPattern", craft.pattern);
+    setField("iYoutube", craft.youtube_url);
+    const legacy = craft.dimensions && !hasStructuredSize(craft);
+    $("dimLegacy").textContent = legacy
+      ? "Saved size text: " + craft.dimensions + ". Enter height and width, or a diameter, before publishing again."
+      : "";
     setField("iCol", craft.colors);
     setField("iTools", craft.tools);
     setField("iBack", craft.backstory);
@@ -452,9 +549,11 @@ async function openForm(craft) {
     editingId = null;
     selectedCategory = "";
     selectedTags = [];
-    ["iTitle", "iDesc", "iPhoto", "iDim", "iCol", "iTools", "iBack", "iCustom", "iLoc", "iLat", "iLng"].forEach(function (id) {
+    ["iTitle", "iDesc", "iPhoto", "iHeight", "iWidth", "iDepth", "iDiameter", "iPattern", "iYoutube", "iCol", "iTools", "iBack", "iCustom", "iLoc", "iLat", "iLng"].forEach(function (id) {
       $(id).value = "";
     });
+    $("iUnit").value = "";
+    $("dimLegacy").textContent = "";
     $("formHeading").textContent = "New Craft Post";
     $("draftNote").textContent = "Not saved yet";
     placePin(false);
@@ -496,7 +595,13 @@ function readForm(status) {
     image_url: $("iPhoto").value.trim(),
     category: selectedCategory,
     tags: selectedTags.slice(),
-    dimensions: $("iDim").value.trim(),
+    height: readMeasure("iHeight"),
+    width: readMeasure("iWidth"),
+    depth: readMeasure("iDepth"),
+    diameter: readMeasure("iDiameter"),
+    unit: $("iUnit").value,
+    pattern: $("iPattern").value.trim(),
+    youtube_url: $("iYoutube").value.trim(),
     colors: $("iCol").value.trim(),
     tools: $("iTools").value.trim(),
     backstory: $("iBack").value.trim(),
@@ -516,12 +621,22 @@ function highlight(status, body) {
     ["fPhotos", !body.image_url || /^https?:\/\//i.test(body.image_url)],
     ["fCat", !publish || !!body.category],
     ["fTags", !publish || body.tags.length > 0],
-    ["fDim", !publish || !!body.dimensions],
+    ["fDim", sizeIsOk(body, publish)],
+    ["fYoutube", !body.youtube_url || !!youtubeIdFromUrl(body.youtube_url)],
     ["fCol", !publish || !!body.colors],
     ["fTools", !publish || !!body.tools],
     ["fBack", !publish || !!body.backstory],
     ["fLoc", !publish || !!body.location_text],
   ];
+  const dimError = document.querySelector("#fDim .errmsg");
+  const badNumber = [body.height, body.width, body.depth, body.diameter].some(function (n) {
+    return Number.isNaN(n);
+  });
+  if (dimError) {
+    dimError.textContent = badNumber
+      ? "Use a number greater than zero, or leave the box empty."
+      : "Add height and width, or a diameter, and pick a unit. Use a number greater than zero.";
+  }
   let ok = true;
   checks.forEach(function (pair) {
     const bad = !pair[1];
@@ -550,7 +665,7 @@ async function save(status) {
   if (!highlight(status, body)) {
     const bad = document.querySelector("#vForm .f.err");
     if (bad) bad.scrollIntoView({ block: "center" });
-    toast(status === "draft" ? "A draft still needs a title." : "Please fix the highlighted fields.");
+    toast(status === "draft" && !body.title ? "A draft still needs a title." : "Please fix the highlighted fields.");
     return;
   }
 
@@ -594,7 +709,15 @@ function preview() {
       image_url: body.image_url,
       category: body.category,
       tags: body.tags,
-      dimensions: body.dimensions,
+      dimensions: "",
+      height: Number.isNaN(body.height) ? null : body.height,
+      width: Number.isNaN(body.width) ? null : body.width,
+      depth: Number.isNaN(body.depth) ? null : body.depth,
+      diameter: Number.isNaN(body.diameter) ? null : body.diameter,
+      unit: body.unit,
+      pattern: body.pattern,
+      youtube_url: body.youtube_url,
+      youtube_id: youtubeIdFromUrl(body.youtube_url),
       colors: body.colors,
       tools: body.tools,
       backstory: body.backstory,
