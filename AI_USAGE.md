@@ -43,6 +43,13 @@ Later tool commits are co-authored by `atakanileri`, not by `ahesteinternal`. I 
 - Level of reliance: high. The commit is authored by Cursor Agent. I did not see an `ahesteinternal` trailer on this commit.
 - How it was validated and what I changed: `pytest -v` on that commit, 30 November 2026, 39 passed. The tests are `backend/tests/test_reports.py` (report once, dismiss, hide, restore, delete, 403). Hiding reuses `crafts.status` (`hidden`) and resolving a report deletes the row, for the same `create_all` reason as the drafts and the tags. I also called the routes locally and copied the responses into `docs/api-examples.md`. The work was merged in pull request #22. When I checked the live site just after that, the admin routes were not listed yet.
 
+## Structured dimensions, pattern, and a YouTube link
+
+- Tool: Cursor cloud agent.
+- Task: issue #26, FR-27. Replace the free-text dimensions field with height, width, depth, an optional diameter, and a unit dropdown (`cm`, `mm`, `m`, `inch`). Add an optional pattern description and an optional YouTube link. Store the new values in a `craft_details` table. ADR 013. Stories and comments already use FR-24, FR-25, and FR-26, and analytics is ADR 010, so this note is the next number.
+- Level of reliance: major generation. The cloud agent wrote the model, the checks, the form, the post page, the tests, and the ADR.
+- How it was validated and what I changed: `backend/tests/test_craft_details.py` covers a flat publish with no depth, a diameter-only publish, a rejected unit, a valid and an invalid YouTube link, and a saved pattern. Publishing in those tests saves a draft, uploads one photo, then publishes, because a photo is also required. I review this before I rely on it. I read the publish rule in ADR 013 against the form, and I try one flat kilim, one round piece, a bad unit, and a bad YouTube link on the running site. The old sample posts should still show their text size.
+
 ## Admin traffic numbers
 
 - Tool: Cursor cloud agent.
@@ -64,6 +71,13 @@ Later tool commits are co-authored by `atakanileri`, not by `ahesteinternal`. I 
 - Task: issue #30. Restyle browse, the craft form, the post popup, login and register, the proposal and report pages, and the report popup. The look is in `frontend/styles.css` (variables and classes). `frontend/index.html` only gained the Google Fonts link and the small line under the title. `frontend/app.js` only gained a category stripe on the cards and the same stripe on the post popup. No new framework and no build step. Behavior and API calls stay the same. The location and map markup was not restructured, so a map change can merge on top.
 - Level of reliance: major generation. The mockups and the restyle were AI-generated.
 - How it was validated and what I still have to do: I selected the design. I still need to review the pages myself, including at phone width, and confirm the clicks are unchanged (search, chips, open a post, save a draft, publish, log in, report). Pytest does not look at CSS. I should run it before I merge.
+
+## Map on the post (issue #18)
+
+- Tool: Cursor cloud agent.
+- Task: replace the grey grid with a Leaflet map and OpenStreetMap tiles, on the craft form and the post page. The author chooses an exact pin or an area of 1 to 50 km. Other people see the pin, or only the circle. The place name stays required to publish. Existing posts that already have coordinates stay pins. The choice is a new `craft_locations` table. ADR 014, because ADR 010 is analytics, ADR 011 is photos, and ADR 012 is stories and comments.
+- Level of reliance: major generation. The cloud agent wrote the model, the routes, the tests, the page, and the ADR.
+- How it was validated and what I changed: I review this before merging. I read ADR 014 against the `create_all` limit (a new table, not a new column on `crafts`). I run `pytest -v` from `backend/` and expect the location tests in `backend/tests/test_location.py` to pass with the rest of the suite. Publishing in those tests saves a draft, uploads one photo, then publishes with a size (height and width, plus a unit), because a published post now needs both a photo and a size (FR-27, ADR 013). I log in, open a post that already has coordinates and check the pin, then publish one area and open it as a second account and check that the circle has no pin. The home page stays the card grid. I do not treat the generated code as correct until those checks pass.
 
 ## This documentation
 

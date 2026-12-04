@@ -16,6 +16,11 @@ let selectedCategory = "";
 let selectedTags = [];
 let current = null;
 let searchTimer = null;
+// One map on the form, one on the open post. Leaflet keeps state on the object.
+let formMap = null;
+let formMarker = null;
+let formCircle = null;
+let detailMap = null;
 // Photos the form is holding. id is set once the file is in the database.
 // file is set for a photo that is still only in the browser. src is a blob
 // URL (or empty if a saved photo could not be fetched). The first item is
@@ -447,6 +452,295 @@ async function renderGrid() {
     .join("");
 }
 
+// OpenStreetMap tiles. No API key. The attribution is required by their policy.
+const TILES = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
+const TILE_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
+const MAP_START = [20, 0];
+const MAP_START_ZOOM = 2;
+
+function weftColor(name, fallback) {
+  // Leaflet wants a colour string. The page stores those on :root.
+  const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  return value || fallback;
+}
+
+function pinIcon() {
+  // A clay pin with a walnut edge, not Leaflet's blue image.
+  return L.divIcon({
+    className: "map-pin-wrap",
+    html: '<span class="map-pin"></span>',
+    iconSize: [22, 22],
+    iconAnchor: [11, 20],
+  });
+}
+
+function areaStyle(meters) {
+  const clay = weftColor("--clay", "#c2755a");
+  const walnut = weftColor("--walnut", "#6b4a32");
+  return {
+    radius: meters,
+    color: walnut,
+    weight: 2,
+    fillColor: clay,
+    fillOpacity: 0.22,
+  };
+}
+
+function locationMode() {
+  const picked = document.querySelector("#locMode input:checked");
+  if (picked && picked.value === "area") return "area";
+  return "pin";
+}
+
+function chooseLocationMode(mode) {
+  const value = mode === "area" ? "area" : "pin";
+  document.querySelectorAll("#locMode input").forEach(function (input) {
+    input.checked = input.value === value;
+  });
+}
+
+function radiusKm() {
+  // The slider only goes from 1 to 50. The number box is clamped to the same range.
+  let n = Math.round(Number($("iRadiusNum").value));
+  if (!Number.isFinite(n)) n = 10;
+  if (n < 1) n = 1;
+  if (n > 50) n = 50;
+  return n;
+}
+
+function setRadius(n) {
+  let value = Math.round(Number(n));
+  if (!Number.isFinite(value)) value = 10;
+  if (value < 1) value = 1;
+  if (value > 50) value = 50;
+  $("iRadius").value = String(value);
+  $("iRadiusNum").value = String(value);
+  $("radiusReadout").textContent = value + " km";
+}
+
+function currentPoint() {
+  const lat = numOrNull($("iLat").value);
+  const lng = numOrNull($("iLng").value);
+  if (lat == null || lng == null || Number.isNaN(lat) || Number.isNaN(lng)) return null;
+  return [lat, lng];
+}
+
+function dropFormLayers() {
+  if (!formMap) return;
+  if (formMarker) {
+    formMap.removeLayer(formMarker);
+    formMarker = null;
+  }
+  if (formCircle) {
+    formMap.removeLayer(formCircle);
+    formCircle = null;
+  }
+}
+
+function onFormMarkerDrag() {
+  const point = formMarker.getLatLng();
+  $("iLat").value = point.lat.toFixed(5);
+  $("iLng").value = point.lng.toFixed(5);
+  syncFormMap(false);
+}
+
+function syncFormMap(refit) {
+  if (!formMap) return;
+  const area = locationMode() === "area";
+  $("radiusRow").classList.toggle("hide", !area);
+  const point = currentPoint();
+  if (!point) {
+    dropFormLayers();
+    $("fLocLbl").textContent = area
+      ? "Click the map to set the center of the area. Publishing still needs the place name."
+      : "Click the map to drop a pin, or type a latitude and longitude. Publishing still needs the place name.";
+    return;
+  }
+  if (!formMarker) {
+    formMarker = L.marker(point, { draggable: true, icon: pinIcon() }).addTo(formMap);
+    formMarker.on("dragend", onFormMarkerDrag);
+  } else {
+    formMarker.setLatLng(point);
+  }
+  if (area) {
+    const meters = radiusKm() * 1000;
+    if (!formCircle) {
+      formCircle = L.circle(point, areaStyle(meters)).addTo(formMap);
+    } else {
+      formCircle.setLatLng(point);
+      formCircle.setRadius(meters);
+    }
+    $("fLocLbl").textContent = "Area of about " + radiusKm() + " km. Other people will see the circle, not this pin.";
+    if (refit) formMap.fitBounds(formCircle.getBounds(), { padding: [16, 16], maxZoom: 13 });
+  } else {
+    if (formCircle) {
+      formMap.removeLayer(formCircle);
+      formCircle = null;
+    }
+    $("fLocLbl").textContent = "Exact pin. Other people will see this point.";
+    if (refit) formMap.setView(point, formMap.getZoom() < 5 ? 8 : formMap.getZoom());
+  }
+}
+
+function ensureFormMap() {
+  if (typeof L === "undefined") {
+    $("fLocLbl").textContent = "The map did not load. You can still type a place name, and a latitude and longitude.";
+    return;
+  }
+  if (!formMap) {
+    // scrollWheelZoom is off so the long form can still scroll.
+    formMap = L.map("fMap", { scrollWheelZoom: false }).setView(MAP_START, MAP_START_ZOOM);
+    L.tileLayer(TILES, { maxZoom: 19, attribution: TILE_ATTR }).addTo(formMap);
+    formMap.on("click", function (event) {
+      $("iLat").value = event.latlng.lat.toFixed(5);
+      $("iLng").value = event.latlng.lng.toFixed(5);
+      $("fLoc").classList.remove("err");
+      syncFormMap(true);
+    });
+  }
+  syncFormMap(true);
+  // The form was hidden until now, so Leaflet measured a zero-height box.
+  setTimeout(function () { if (formMap) formMap.invalidateSize(); }, 0);
+}
+
+function clearDetailMap() {
+  if (!detailMap) return;
+  detailMap.remove();
+  detailMap = null;
+}
+
+function mapCaption(craft) {
+  const place = craft.location_text || "Location not set";
+  if (craft.location_mode === "area" && craft.radius_km != null) {
+    return place + " · about " + craft.radius_km + " km";
+  }
+  return place;
+}
+
+function craftHasMap(craft) {
+  if (craft.location_mode === "area" && craft.circle_latitude != null && craft.circle_longitude != null) {
+    return true;
+  }
+  return craft.latitude != null && craft.longitude != null;
+}
+
+function mountDetailMap(craft) {
+  const el = $("detMap");
+  if (!el) return;
+  if (typeof L === "undefined") {
+    el.textContent = "The map did not load.";
+    return;
+  }
+  const pin = craft.latitude != null && craft.longitude != null
+    ? [Number(craft.latitude), Number(craft.longitude)]
+    : null;
+  const circlePoint = craft.circle_latitude != null && craft.circle_longitude != null
+    ? [Number(craft.circle_latitude), Number(craft.circle_longitude)]
+    : null;
+  detailMap = L.map(el, { scrollWheelZoom: false });
+  L.tileLayer(TILES, { maxZoom: 19, attribution: TILE_ATTR }).addTo(detailMap);
+  if (craft.location_mode === "area" && circlePoint && craft.radius_km) {
+    // A circle cannot report its bounds until the map has a center.
+    // Without this, getBounds throws and the popup never gets a close button.
+    detailMap.setView(circlePoint, 8);
+    const circle = L.circle(circlePoint, areaStyle(Number(craft.radius_km) * 1000)).addTo(detailMap);
+    // latitude is only present for the author. Other people get the circle alone.
+    if (pin) L.marker(pin, { icon: pinIcon() }).addTo(detailMap);
+    detailMap.fitBounds(circle.getBounds(), { padding: [16, 16], maxZoom: 13 });
+  } else if (pin) {
+    L.marker(pin, { icon: pinIcon() }).addTo(detailMap);
+    detailMap.setView(pin, 11);
+  } else {
+    detailMap.setView(MAP_START, MAP_START_ZOOM);
+  }
+  setTimeout(function () { if (detailMap) detailMap.invalidateSize(); }, 50);
+}
+
+function formatMeasure(value) {
+  if (value == null || value === "") return "";
+  const n = Number(value);
+  if (!Number.isFinite(n)) return String(value);
+  return String(n);
+}
+
+function hasStructuredSize(craft) {
+  return craft.height != null || craft.width != null || craft.depth != null
+    || craft.diameter != null || !!craft.unit;
+}
+
+function sizeHtml(craft) {
+  if (!hasStructuredSize(craft)) {
+    return '<div class="kv"><b>Dimensions</b>' + esc(craft.dimensions || "—") + "</div>";
+  }
+  const unit = craft.unit ? " " + esc(craft.unit) : "";
+  function line(label, value) {
+    const shown = value == null || value === "" ? "—" : esc(formatMeasure(value)) + unit;
+    return '<div class="kv"><b>' + label + "</b>" + shown + "</div>";
+  }
+  return line("Height", craft.height) +
+    line("Width", craft.width) +
+    line("Depth", craft.depth) +
+    line("Diameter", craft.diameter) +
+    '<div class="kv"><b>Unit</b>' + esc(craft.unit || "—") + "</div>";
+}
+
+function patternHtml(craft) {
+  if (!craft.pattern) return "";
+  return '<div class="para"><b>Pattern</b>' + esc(craft.pattern) + "</div>";
+}
+
+function youtubeIdFromUrl(url) {
+  let parsed;
+  try {
+    parsed = new URL(String(url || "").trim());
+  } catch (e) {
+    return "";
+  }
+  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return "";
+  const host = parsed.hostname.toLowerCase().replace(/^www\./, "");
+  const parts = parsed.pathname.split("/").filter(Boolean);
+  let id = "";
+  if (host === "youtu.be") {
+    id = parts[0] || "";
+  } else if (host === "youtube.com" || host === "m.youtube.com") {
+    if (parts.length === 0 || parts[0] === "watch") {
+      id = parsed.searchParams.get("v") || "";
+    } else if ((parts[0] === "embed" || parts[0] === "shorts" || parts[0] === "v" || parts[0] === "live") && parts[1]) {
+      id = parts[1];
+    }
+  }
+  return /^[A-Za-z0-9_-]{11}$/.test(id) ? id : "";
+}
+
+function videoHtml(craft) {
+  const id = craft.youtube_id || youtubeIdFromUrl(craft.youtube_url || "");
+  if (!id) return "";
+  let link = "";
+  const page = craft.youtube_url || "";
+  if (/^https?:\/\//i.test(page)) {
+    link = '<div class="hint"><a href="' + esc(page) + '" target="_blank" rel="noopener noreferrer">Open on YouTube</a></div>';
+  }
+  return '<div class="video"><iframe src="https://www.youtube.com/embed/' + encodeURIComponent(id) +
+    '" title="Video about this craft" allowfullscreen></iframe>' + link + "</div>";
+}
+
+function readMeasure(id) {
+  const raw = $(id).value.trim();
+  if (raw === "") return null;
+  const n = Number(raw);
+  if (!Number.isFinite(n) || n <= 0 || n > 1000000) return NaN;
+  return n;
+}
+
+function sizeIsOk(body, publish) {
+  const nums = [body.height, body.width, body.depth, body.diameter];
+  if (nums.some(function (n) { return Number.isNaN(n); })) return false;
+  if (!publish) return true;
+  const flat = body.height != null && body.width != null;
+  const round = body.diameter != null;
+  return (flat || round) && !!body.unit;
+}
+
 function pinStyle(lat, lng) {
   if (lat == null || lng == null || lat === "" || lng === "") return "left:50%;top:42%";
   const left = 18 + ((Number(lng) + 180) / 360) * 64;
@@ -455,6 +749,7 @@ function pinStyle(lat, lng) {
 }
 
 function fillDetail(craft, preview) {
+  clearDetailMap();
   current = craft;
   const tags = (craft.tags || [])
     .map(function (tag) { return '<span class="tag">#' + esc(tag) + "</span>"; })
@@ -481,8 +776,13 @@ function fillDetail(craft, preview) {
   const note = craft.note
     ? '<div class="para"><b>Note from the poster</b>' + esc(craft.note) + "</div>"
     : "";
-  // No place yet (a new draft, often). A solid pin would look like a real location.
-  const placed = !!craft.location_text || (craft.latitude != null && craft.longitude != null);
+  // A post with only a place name has nothing to draw. An empty world map
+  // would look like a location the author did not choose.
+  const mapBox = craftHasMap(craft) ? '<div class="real-map" id="detMap"></div>' : "";
+  const ownArea = !preview && craft.location_mode === "area" && craft.latitude != null;
+  const mapNote = ownArea
+    ? '<p class="hint">You see the center pin because this is your post. Other people see only the circle.</p>'
+    : "";
   const categoryLine = craft.category ? '<div class="cat">' + esc(craft.category) + "</div>" : "";
   $("det").innerHTML =
     '<button type="button" class="x" id="closeDet" aria-label="Close">×</button>' +
@@ -494,16 +794,20 @@ function fillDetail(craft, preview) {
     '<div class="kv"><b>Category</b>' + esc(craft.category || "—") + "</div>" +
     '<div class="kv"><b>Tags</b>' + (tags || "—") + "</div>" +
     description +
-    '<div class="kv"><b>Dimensions</b>' + esc(craft.dimensions || "—") + "</div>" +
+    sizeHtml(craft) +
+    patternHtml(craft) +
+    videoHtml(craft) +
     '<div class="kv"><b>Colors</b>' + esc(craft.colors || "—") + "</div>" +
     '<div class="kv"><b>Tools</b>' + esc(craft.tools || "—") + "</div>" +
     '<div class="para"><b>Backstory</b>' + esc(craft.backstory || "—") + "</div>" +
     note +
-    '<div class="mini"><div class="' + (placed ? "mpin" : "mpin ghost") + '" style="' + pinStyle(craft.latitude, craft.longitude) + '"></div>' +
-    '<div class="mlbl">' + esc(craft.location_text || "Location not set") + "</div></div>" +
+    mapBox +
+    '<div class="map-caption">' + esc(mapCaption(craft)) + "</div>" +
+    mapNote +
     '<div style="margin-top:16px">' + actions + "</div></div></div>" +
     talkSection(preview, craft);
   $("ovDet").classList.add("open");
+  mountDetailMap(craft);
   const close = $("closeDet");
   if (close) close.addEventListener("click", function () { closeOv("ovDet"); });
   const fav = $("detFav");
@@ -639,6 +943,7 @@ async function openDetail(id) {
 
 function closeOv(id) {
   $(id).classList.remove("open");
+  if (id === "ovDet") clearDetailMap();
 }
 
 function openReport() {
@@ -893,7 +1198,17 @@ async function openForm(craft) {
     setField("iTitle", craft.title);
     setField("iDesc", craft.description);
     setField("iPhoto", craft.image_url);
-    setField("iDim", craft.dimensions);
+    setField("iHeight", craft.height);
+    setField("iWidth", craft.width);
+    setField("iDepth", craft.depth);
+    setField("iDiameter", craft.diameter);
+    setField("iUnit", craft.unit);
+    setField("iPattern", craft.pattern);
+    setField("iYoutube", craft.youtube_url);
+    const legacy = craft.dimensions && !hasStructuredSize(craft);
+    $("dimLegacy").textContent = legacy
+      ? "Saved size text: " + craft.dimensions + ". Enter height and width, or a diameter, before publishing again."
+      : "";
     setField("iCol", craft.colors);
     setField("iTools", craft.tools);
     setField("iBack", craft.backstory);
@@ -901,9 +1216,10 @@ async function openForm(craft) {
     setField("iLoc", craft.location_text);
     setField("iLat", craft.latitude == null ? "" : craft.latitude);
     setField("iLng", craft.longitude == null ? "" : craft.longitude);
+    chooseLocationMode(craft.location_mode === "area" ? "area" : "pin");
+    setRadius(craft.radius_km == null ? 10 : craft.radius_km);
     $("formHeading").textContent = craft.status === "draft" ? "Edit draft" : "Edit craft";
     $("draftNote").textContent = craft.status === "draft" ? "Editing a draft" : "Editing your post";
-    placePin(!!craft.location_text);
     await loadFormPhotos(craft);
   } else {
     editingId = null;
@@ -912,12 +1228,15 @@ async function openForm(craft) {
     renderPhotoList();
     selectedCategory = "";
     selectedTags = [];
-    ["iTitle", "iDesc", "iPhoto", "iDim", "iCol", "iTools", "iBack", "iCustom", "iLoc", "iLat", "iLng"].forEach(function (id) {
+    ["iTitle", "iDesc", "iPhoto", "iHeight", "iWidth", "iDepth", "iDiameter", "iPattern", "iYoutube", "iCol", "iTools", "iBack", "iCustom", "iLoc", "iLat", "iLng"].forEach(function (id) {
       $(id).value = "";
     });
+    $("iUnit").value = "";
+    $("dimLegacy").textContent = "";
     $("formHeading").textContent = "New Craft Post";
     $("draftNote").textContent = "Not saved yet";
-    placePin(false);
+    chooseLocationMode("pin");
+    setRadius(10);
   }
   $("proposeCat").value = "";
   $("proposeTag").value = "";
@@ -932,14 +1251,8 @@ async function openForm(craft) {
   renderSelectors();
   show("form");
   setNav(false);
+  ensureFormMap();
   recordVisit("form");
-}
-
-function placePin(on) {
-  $("fPin").className = on ? "mpin" : "mpin ghost";
-  $("fLocLbl").textContent = on
-    ? ($("iLoc").value || "Pin placed")
-    : "Click the map to place a sample pin (Toros, Mersin)";
 }
 
 function numOrNull(raw) {
@@ -951,13 +1264,22 @@ function numOrNull(raw) {
 function readForm(status) {
   const lat = numOrNull($("iLat").value);
   const lng = numOrNull($("iLng").value);
+  const point = lat != null && lng != null && !Number.isNaN(lat) && !Number.isNaN(lng);
+  // No point yet: do not send a mode. The place name can still be published.
+  const mode = point ? locationMode() : null;
   return {
     title: $("iTitle").value.trim(),
     description: $("iDesc").value.trim(),
     image_url: $("iPhoto").value.trim(),
     category: selectedCategory,
     tags: selectedTags.slice(),
-    dimensions: $("iDim").value.trim(),
+    height: readMeasure("iHeight"),
+    width: readMeasure("iWidth"),
+    depth: readMeasure("iDepth"),
+    diameter: readMeasure("iDiameter"),
+    unit: $("iUnit").value,
+    pattern: $("iPattern").value.trim(),
+    youtube_url: $("iYoutube").value.trim(),
     colors: $("iCol").value.trim(),
     tools: $("iTools").value.trim(),
     backstory: $("iBack").value.trim(),
@@ -965,6 +1287,8 @@ function readForm(status) {
     location_text: $("iLoc").value.trim(),
     latitude: lat,
     longitude: lng,
+    location_mode: mode,
+    radius_km: mode === "area" ? radiusKm() : null,
     status: status,
   };
 }
@@ -982,12 +1306,22 @@ function highlight(status, body) {
     ["fPhotos", photosOk && urlOk],
     ["fCat", !publish || !!body.category],
     ["fTags", !publish || body.tags.length > 0],
-    ["fDim", !publish || !!body.dimensions],
+    ["fDim", sizeIsOk(body, publish)],
+    ["fYoutube", !body.youtube_url || !!youtubeIdFromUrl(body.youtube_url)],
     ["fCol", !publish || !!body.colors],
     ["fTools", !publish || !!body.tools],
     ["fBack", !publish || !!body.backstory],
     ["fLoc", !publish || !!body.location_text],
   ];
+  const dimError = document.querySelector("#fDim .errmsg");
+  const badNumber = [body.height, body.width, body.depth, body.diameter].some(function (n) {
+    return Number.isNaN(n);
+  });
+  if (dimError) {
+    dimError.textContent = badNumber
+      ? "Use a number greater than zero, or leave the box empty."
+      : "Add height and width, or a diameter, and pick a unit. Use a number greater than zero.";
+  }
   let ok = true;
   checks.forEach(function (pair) {
     const bad = !pair[1];
@@ -1016,7 +1350,7 @@ async function save(status) {
   if (!highlight(status, body)) {
     const bad = document.querySelector("#vForm .f.err");
     if (bad) bad.scrollIntoView({ block: "center" });
-    toast(status === "draft" ? "A draft still needs a title." : "Please fix the highlighted fields.");
+    toast(status === "draft" && !body.title ? "A draft still needs a title." : "Please fix the highlighted fields.");
     return;
   }
 
@@ -1093,6 +1427,8 @@ function preview() {
   const body = readForm("published");
   if (Number.isNaN(body.latitude)) body.latitude = null;
   if (Number.isNaN(body.longitude)) body.longitude = null;
+  // Preview matches what other people will see. An area is the circle only.
+  const area = body.location_mode === "area";
   const srcs = formPhotos.map(function (photo) { return photo.src; }).filter(Boolean);
   if (!srcs.length) {
     const link = httpImage(body.image_url);
@@ -1107,14 +1443,26 @@ function preview() {
       coverSrc: srcs[0] || "",
       category: body.category,
       tags: body.tags,
-      dimensions: body.dimensions,
+      dimensions: "",
+      height: Number.isNaN(body.height) ? null : body.height,
+      width: Number.isNaN(body.width) ? null : body.width,
+      depth: Number.isNaN(body.depth) ? null : body.depth,
+      diameter: Number.isNaN(body.diameter) ? null : body.diameter,
+      unit: body.unit,
+      pattern: body.pattern,
+      youtube_url: body.youtube_url,
+      youtube_id: youtubeIdFromUrl(body.youtube_url),
       colors: body.colors,
       tools: body.tools,
       backstory: body.backstory,
       note: body.note,
       location_text: body.location_text,
-      latitude: body.latitude,
-      longitude: body.longitude,
+      location_mode: body.location_mode,
+      radius_km: body.radius_km,
+      latitude: area ? null : body.latitude,
+      longitude: area ? null : body.longitude,
+      circle_latitude: area ? body.latitude : null,
+      circle_longitude: area ? body.longitude : null,
       card_height: 260,
       author_name: me ? me.display_name : "",
       status: "published",
@@ -1233,15 +1581,18 @@ $("tagSel").addEventListener("click", function (event) {
   $("fTags").classList.remove("err");
 });
 
-$("fMap").addEventListener("click", function () {
-  if (!$("iLoc").value.trim()) $("iLoc").value = "Toros, Mersin";
-  if (!$("iLat").value.trim()) $("iLat").value = "36.8";
-  if (!$("iLng").value.trim()) $("iLng").value = "34.0";
-  placePin(true);
-  $("fLoc").classList.remove("err");
+$("locMode").addEventListener("change", function () { syncFormMap(true); });
+$("iRadius").addEventListener("input", function () {
+  setRadius(Number($("iRadius").value));
+  syncFormMap(true);
 });
+$("iRadiusNum").addEventListener("change", function () {
+  setRadius(radiusKm());
+  syncFormMap(true);
+});
+$("iLat").addEventListener("change", function () { syncFormMap(true); });
+$("iLng").addEventListener("change", function () { syncFormMap(true); });
 $("iLoc").addEventListener("input", function () {
-  placePin(!!$("iLoc").value.trim());
   $("fLoc").classList.remove("err");
 });
 

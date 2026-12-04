@@ -629,7 +629,7 @@ main.form h2 {
 .req { color: var(--clay); }
 .opt { color: #9a8874; font-size: 12px; font-weight: 400; }
 
-.f input, .f textarea {
+.f input, .f textarea, .f select {
   width: 100%;
   padding: 9px 12px;
   border: 1px solid #d4c6b0;
@@ -640,7 +640,7 @@ main.form h2 {
 
 .f textarea { min-height: 80px; resize: vertical; }
 
-.f input:focus, .f textarea:focus, .landing input:focus, select:focus, textarea:focus {
+.f input:focus, .f textarea:focus, .f select:focus, .landing input:focus, select:focus, textarea:focus {
   border-color: var(--walnut);
   outline: none;
   box-shadow: 0 0 0 3px rgba(107, 74, 50, 0.15);
@@ -653,7 +653,29 @@ main.form h2 {
 
 .search input:focus { outline: none; box-shadow: none; }
 
-.f.err input, .f.err textarea, .f.err .mini { border-color: var(--clay); }
+.f.err input, .f.err textarea, .f.err select, .f.err .mini { border-color: var(--clay); }
+
+.craft-details h2 {
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-style: italic;
+  font-weight: 600;
+  color: var(--ink);
+}
+.dims { gap: 12px; align-items: flex-end; }
+.dims > div { flex: 1; min-width: 0; }
+.dims label { font-weight: 400; font-size: 12px; color: var(--walnut); }
+.video { margin: 10px 0 14px; max-width: 100%; }
+.video iframe {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: 220px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--ink);
+}
+.video a { color: var(--walnut); }
+
 .f.err .propose input { border-color: #d4c6b0; }
 
 .errmsg { display: none; margin-top: 6px; color: var(--clay); font-size: 13px; }
@@ -922,6 +944,7 @@ main.form h2 {
   .grid { column-count: 1; }
 
   .row { flex-direction: column; gap: 0; }
+  .dims { align-items: stretch; }
 
   main.form { margin: 12px; padding: 28px 16px 20px; }
   .landing { margin: 24px 12px; padding: 36px 18px 22px; }
@@ -1015,4 +1038,63 @@ main.form h2 {
   background-repeat: no-repeat;
   box-shadow: 0 0 0 1px var(--walnut), 0 8px 18px rgba(58, 49, 40, 0.28);
   pointer-events: none;
+}
+
+/* Leaflet on the form and the post page. Colours come from the Weft variables. */
+.loc-panel {
+  margin-top: 10px;
+  padding: 12px;
+  background: var(--linen);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  max-width: 100%;
+}
+.real-map {
+  height: 240px;
+  width: 100%;
+  max-width: 100%;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  margin-top: 8px;
+  background: var(--linen);
+}
+.leaflet-container { max-width: 100%; font: inherit; }
+.map-pin-wrap.leaflet-div-icon {
+  background: transparent;
+  border: 0;
+}
+.map-pin {
+  display: block;
+  width: 16px;
+  height: 16px;
+  margin: 2px;
+  background: var(--clay);
+  border: 2px solid var(--walnut);
+  border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg);
+  box-shadow: 0 1px 2px rgba(58, 49, 40, 0.28);
+}
+.loc-mode { margin-top: 0; font-size: 14px; color: var(--ink); }
+.loc-mode label { font-weight: normal; display: inline-block; margin: 0 16px 0 0; color: var(--walnut); }
+.loc-mode input { width: auto; margin-right: 4px; accent-color: var(--walnut); }
+.radius-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+  flex-wrap: wrap;
+  color: var(--ink);
+  max-width: 100%;
+}
+.radius-row label { color: var(--walnut); }
+.radius-row input[type="range"] { flex: 1; width: auto; min-width: 0; accent-color: var(--clay); }
+.radius-row input[type="number"] { width: 72px; }
+.map-caption { font-size: 13px; color: var(--walnut); margin-top: 6px; }
+.det .real-map { margin-top: 12px; }
+
+@media (max-width: 640px) {
+  .loc-mode label { display: block; margin: 4px 0; }
+  .radius-row { flex-direction: column; align-items: stretch; }
+  .radius-row input[type="range"] { width: 100%; flex: none; }
+  .radius-row input[type="number"] { width: 100%; max-width: 96px; }
 }

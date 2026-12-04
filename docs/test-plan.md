@@ -55,7 +55,7 @@ I kept the tests on the API. There is no browser runner, so these are not checke
 - The preview button. It only opens the popup with what is typed (`frontend/app.js`).
 - Layout on a phone. The CSS has two breakpoints. I have not written a test for that, and I have not recorded a phone pass in the user tests below.
 - Accessibility beyond what happens to be in the HTML (labels, some alt text).
-- Image resizing, a real map, and password-reset email. Those are not built, so there is nothing to pass. Report review is covered by `test_reports.py`. Admin traffic numbers are covered by `test_analytics.py`.
+- Image resizing and password-reset email. Those are not built, so there is nothing to pass. Report review is covered by `test_reports.py`. Admin traffic numbers are covered by `test_analytics.py`. The map rules (pin, radius, who sees an exact point) are in `test_location.py`. Pytest does not open a browser, so the Leaflet page itself is not in that run.
 - That a stored password is the hash and not the plain text. Login rejects a wrong password, and the register response does not contain `password_hash`. The hash function itself is in `backend/app/auth.py` and described in ADR 003.
 - A second click through Postgres. `test_render_postgres_url_names_the_driver` only checks that a Render-style URL is rewritten. The tests themselves use SQLite. The live site is the Postgres run. See below.
 
@@ -85,11 +85,11 @@ The story: someone looks up a kilim, saves an unfinished post, finishes it, a se
 |---|---|---|---|
 | 1 | Open the site in a private window, logged out. | A login card. The feed of crafts is not on the page. The counter button is there. | _(fill in)_ |
 | 2 | Log in as `atakan@example.com` / `password`. | The masonry feed. "Hand-woven Yörük kilim" is among the cards. | _(fill in)_ |
-| 3 | Open that kilim. | Title, description, backstory, tags, and the location text. The picture area is the grey placeholder. The location drawing is the grey grid and a pin. | _(fill in)_ |
+| 3 | Open that kilim. | Title, description, backstory, tags, and the location text. The picture area is the grey placeholder. The location is a map with a pin (this sample post already had coordinates). | _(fill in)_ |
 | 4 | Search for `wool`. | Published textile posts. A draft, if you already made one, does not show up here. | _(fill in)_ |
 | 5 | Favorite the kilim, open Favorites, then favorite it again. | It appears under Favorites, then leaves that list. | _(fill in)_ |
 | 6 | + New Craft. Type only a title, for example "Child's woven belt". Save as Draft. | It is under My drafts. Browse does not show it. | _(fill in)_ |
-| 7 | Open that draft, Edit, fill the required fields (description, category Textiles, tag wool, dimensions, colors, tools, backstory, location). Publish. | It leaves My drafts and shows up in the feed. | _(fill in)_ |
+| 7 | Open that draft, Edit, fill the required fields (description, category Textiles, tag wool, height and width or a diameter, a unit, colors, tools, backstory, location, and at least one photo). Publish. | It leaves My drafts and shows up in the feed. Depth can stay empty. | _(fill in)_ |
 | 8 | Try to publish a new post with the location left empty. | The form rejects it. The post is not in the feed. | _(fill in)_ |
 | 9 | Log out. Register a second account. From New Craft, propose a tag such as `copper`. | It does not appear as a chip you can pick. | _(fill in)_ |
 | 10 | Log out, log in as the demo account, open Proposals, Approve that tag. | The tag can be picked on a new post. | _(fill in)_ |
@@ -100,4 +100,4 @@ The story: someone looks up a kilim, saves an unfinished post, finishes it, a se
 | 15 | Log out. | The feed is gone. The login card is back. | _(fill in)_ |
 | 16 | Narrow the window to a phone width, or open it on a phone. | The grid goes to one column and the form stacks. Note anything that overflows. | _(fill in)_ |
 
-If a step fails, write what you saw in Result. Steps 12 to 14 need the deploy of pull request #22. Until the live site lists `/api/admin/reports`, those steps will not be there. Issue #17 (analytics) and #18 (a real map) are still expected to be missing.
+If a step fails, write what you saw in Result. Steps 12 to 14 need the deploy of pull request #22. Until the live site lists `/api/admin/reports`, those steps will not be there. Issue #17 (analytics) is still expected to be missing. The map (issue #18) is on the form and the post page once this branch is deployed: a pin, or an area of 1 to 50 km. On an area, another account should see the circle and not a pin. The home page stays the card grid.

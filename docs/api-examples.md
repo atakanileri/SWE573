@@ -41,13 +41,15 @@ Later calls send `Authorization: Bearer <token>`. Register is the same idea (`PO
 
 ## 2. Crafts — `POST /api/crafts`
 
-This is the publish path. The server checks the official category and tags, and it requires the fields a published post has to have, including a location. The code is `check_rules` in `backend/app/routers/crafts.py`. A draft is the same route with `"status": "draft"`, and then only a title is required.
+This is the publish path. The server checks the official category and tags, and it requires the fields a published post has to have, including a location and a size. The code is `check_rules` in `backend/app/routers/crafts.py`. A draft is the same route with `"status": "draft"`, and then only a title is required.
+
+Size is numbers: height and width, or a diameter, and a unit (`cm`, `mm`, `m`, or `inch`). Depth may be null. The call below was made locally on 4 December 2026. `dimensions` in the response is the short line built from those numbers. `youtube_id` is what the post page embeds.
 
 Request (after login):
 
 ```http
 POST /api/crafts
-Authorization: Bearer 7Jcd842KNRWYgNmGtLSjXllim2fFj6vybgtwtVU5erY
+Authorization: Bearer <token from POST /api/auth/login>
 Content-Type: application/json
 
 {
@@ -56,7 +58,13 @@ Content-Type: application/json
   "image_url": "",
   "category": "Textiles",
   "tags": ["wool", "natural-dye"],
-  "dimensions": "120 cm × 180 cm",
+  "height": 120,
+  "width": 180,
+  "depth": null,
+  "diameter": null,
+  "unit": "cm",
+  "pattern": "green kilim with yellow and blue crosses",
+  "youtube_url": "https://www.youtube.com/watch?v=abcdeFGHI_1",
   "colors": "Madder red, indigo, natural",
   "tools": "Vertical loom, wooden beater comb",
   "backstory": "Woven in a Yörük village. The pattern is passed down in the family.",
@@ -78,7 +86,15 @@ Response `201`:
   "image_url": "",
   "category": "Textiles",
   "tags": ["wool", "natural-dye"],
-  "dimensions": "120 cm × 180 cm",
+  "dimensions": "120 × 180 cm",
+  "height": 120.0,
+  "width": 180.0,
+  "depth": null,
+  "diameter": null,
+  "unit": "cm",
+  "pattern": "green kilim with yellow and blue crosses",
+  "youtube_url": "https://www.youtube.com/watch?v=abcdeFGHI_1",
+  "youtube_id": "abcdeFGHI_1",
   "colors": "Madder red, indigo, natural",
   "tools": "Vertical loom, wooden beater comb",
   "backstory": "Woven in a Yörük village. The pattern is passed down in the family.",
@@ -86,16 +102,36 @@ Response `201`:
   "location_text": "Toros, Mersin",
   "latitude": 36.8,
   "longitude": 34.0,
+  "location_mode": "pin",
+  "radius_km": null,
+  "circle_latitude": null,
+  "circle_longitude": null,
   "status": "published",
   "card_height": 240,
   "author_name": "Atakan İ.",
   "owner": true,
   "favorited": false,
-  "created_at": "2026-11-30T09:07:00.476776"
+  "created_at": "2026-12-04T19:25:05.328581"
 }
 ```
 
-The same call with an empty `location_text` (and no latitude or longitude) came back `422`:
+`location_mode`, `radius_km`, `circle_latitude` and `circle_longitude` are the map fields from issue #18. They were not in the 30 November transcript. This request did not send a mode. A post that already has coordinates, and no row in `craft_locations`, comes back as a pin. An area is section 5. Swagger at `/docs` shows the same fields.
+
+The same route with `"youtube_url": "https://vimeo.com/123"` came back `422`:
+
+```json
+{
+  "detail": [
+    {
+      "type": "value_error",
+      "loc": ["body", "youtube_url"],
+      "msg": "Value error, Use a youtube.com or youtu.be video link."
+    }
+  ]
+}
+```
+
+A publish with an empty `location_text` (and no latitude or longitude) came back `422`:
 
 ```json
 {
@@ -105,7 +141,7 @@ The same call with an empty `location_text` (and no latitude or longitude) came 
 }
 ```
 
-Other missing publish fields are more sentences in that same `detail` list. The photo URL was empty in the successful call, and the post was still created. FR-23 wants a photo before publish. This version does not enforce that.
+Other missing publish fields are more sentences in that same `detail` list. This JSON is the body of the publish. The page saves a draft first, uploads at least one photo, then sends this with `"status": "published"`. A publish with no photo is 422 (FR-23).
 
 ## 3. Proposals — `POST /api/proposals`
 
@@ -206,3 +242,39 @@ Response `201`:
 ```
 
 Hide deletes the open report rows and sets `crafts.status` to `hidden`. Dismiss would have deleted only that report and left the post published. A non-admin calling the admin routes gets 403. Those paths are in `backend/tests/test_reports.py`.
+
+## 5. Pin or area — `POST /api/crafts`
+
+The place name is still required. `location_mode` is optional. `pin` stores the latitude and longitude as an exact point and must not include `radius_km`. `area` needs that point as the center and a `radius_km` from 1 to 50. The shapes below are what the route returns. The checks are in `backend/tests/test_location.py`.
+
+An area, as the author sends it:
+
+```json
+{
+  "location_text": "Toros, Mersin",
+  "latitude": 36.8,
+  "longitude": 34.0,
+  "location_mode": "area",
+  "radius_km": 12
+}
+```
+
+The author reading that post back gets the center in `latitude` and `longitude`, so Edit can open the same point. They also get `circle_latitude` and `circle_longitude` (the same center) and `radius_km` 12.
+
+Someone else reading it gets:
+
+```json
+{
+  "location_text": "Toros, Mersin",
+  "latitude": null,
+  "longitude": null,
+  "location_mode": "area",
+  "radius_km": 12,
+  "circle_latitude": 36.8,
+  "circle_longitude": 34.0
+}
+```
+
+`latitude` and `longitude` are the exact pin, and they are empty here. The page draws the circle from the circle fields and does not drop a marker. The center is still in those circle fields, because a circle has to have one. That limit is ADR 014.
+
+A radius of 0 or 51 is a 422. So is a pin that includes a radius, and an area with no center. An empty `location_text` on a publish is still a 422 even when the pin is set.

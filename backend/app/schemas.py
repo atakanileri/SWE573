@@ -10,6 +10,8 @@ from typing import Literal
 
 from pydantic import BaseModel, EmailStr, Field, field_validator
 
+from app.craft_details import UNITS, youtube_video_id
+
 
 class HealthOut(BaseModel):
     status: str
@@ -96,12 +98,56 @@ class LoginIn(BaseModel):
 
 
 class CraftIn(BaseModel):
+    """A craft post.
+
+    To publish, send height and width, or a diameter, and a unit
+    (cm, mm, m, or inch). Depth is optional. pattern and youtube_url
+    are optional. A draft only needs a title.
+    """
+
     title: str = Field(min_length=1, max_length=140)
     description: str = Field(default="", max_length=4000)
     image_url: str = Field(default="", max_length=500)
     category: str = Field(default="", max_length=80)
     tags: list[str] = Field(default_factory=list)
-    dimensions: str = Field(default="", max_length=120)
+    height: float | None = Field(
+        default=None,
+        gt=0,
+        le=1_000_000,
+        description="Height in the chosen unit. With width, this is enough to publish.",
+    )
+    width: float | None = Field(
+        default=None,
+        gt=0,
+        le=1_000_000,
+        description="Width in the chosen unit. With height, this is enough to publish.",
+    )
+    depth: float | None = Field(
+        default=None,
+        gt=0,
+        le=1_000_000,
+        description="Depth in the chosen unit. Leave empty for a flat piece such as a kilim.",
+    )
+    diameter: float | None = Field(
+        default=None,
+        gt=0,
+        le=1_000_000,
+        description="Diameter of a round piece. On its own this is enough to publish.",
+    )
+    unit: Literal["", "cm", "mm", "m", "inch"] = Field(
+        default="",
+        description="cm, mm, m, or inch. Required when the post is published.",
+    )
+    pattern: str = Field(
+        default="",
+        max_length=500,
+        description="Optional pattern, for example a green kilim with yellow and blue crosses.",
+    )
+    youtube_url: str = Field(
+        default="",
+        max_length=500,
+        description="Optional youtube.com or youtu.be link about making or using the craft.",
+    )
     colors: str = Field(default="", max_length=200)
     tools: str = Field(default="", max_length=300)
     backstory: str = Field(default="", max_length=4000)
@@ -109,13 +155,48 @@ class CraftIn(BaseModel):
     location_text: str = Field(default="", max_length=200)
     latitude: float | None = Field(default=None, ge=-90, le=90)
     longitude: float | None = Field(default=None, ge=-180, le=180)
+    # pin: the point above is exact. area: that point is the center of a
+    # circle. Empty means the older request, with no row in craft_locations.
+    # A post that already has coordinates is still shown as a pin.
+    location_mode: Literal["pin", "area"] | None = Field(
+        default=None,
+        description=(
+            "pin stores an exact point. area stores a circle around that point. "
+            "Leave this empty to keep coordinates the way older posts did."
+        ),
+    )
+    radius_km: float | None = Field(
+        default=None,
+        ge=1,
+        le=50,
+        description="Kilometers for an area, from 1 to 50. Leave empty for a pin.",
+    )
     status: Literal["published", "draft"] = "published"
+
+    @field_validator("unit", mode="before")
+    @classmethod
+    def clean_unit(cls, value: object) -> object:
+        if value is None:
+            return ""
+        if not isinstance(value, str):
+            raise ValueError("Pick a unit (cm, mm, m, or inch).")
+        cleaned = value.strip().lower()
+        if cleaned and cleaned not in UNITS:
+            raise ValueError("Pick a unit (cm, mm, m, or inch).")
+        return cleaned
+
+    @field_validator("pattern", "youtube_url", mode="before")
+    @classmethod
+    def empty_text_if_null(cls, value: object) -> object:
+        if value is None:
+            return ""
+        return value
 
     @field_validator(
         "title",
         "description",
         "category",
-        "dimensions",
+        "pattern",
         "colors",
         "tools",
         "backstory",
@@ -125,6 +206,16 @@ class CraftIn(BaseModel):
     @classmethod
     def strip_text(cls, value: str) -> str:
         return value.strip()
+
+    @field_validator("youtube_url")
+    @classmethod
+    def youtube_link(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            return ""
+        if youtube_video_id(value) is None:
+            raise ValueError("Use a youtube.com or youtu.be video link.")
+        return value
 
     @field_validator("image_url")
     @classmethod
@@ -173,14 +264,50 @@ class CraftOut(BaseModel):
     images: list[CraftImageOut] = Field(default_factory=list)
     category: str
     tags: list[str]
+    # Short size line. New posts fill this from the numbers ("120 × 180 cm").
+    # Older posts still have whatever text was saved before craft_details.
     dimensions: str
+    height: float | None = None
+    width: float | None = None
+    depth: float | None = None
+    diameter: float | None = None
+    unit: str = ""
+    pattern: str = ""
+    youtube_url: str = ""
+    # Set only when youtube_url is a video link. The page embeds this id.
+    youtube_id: str = ""
     colors: str
     tools: str
     backstory: str
     note: str
     location_text: str
-    latitude: float | None
-    longitude: float | None
+    # Exact point. Null when this person should not see a pin. That is
+    # everyone except the author, and only when location_mode is "area".
+    latitude: float | None = Field(
+        description="Exact pin. Null for other people when the author chose an area."
+    )
+    longitude: float | None = Field(
+        description="Exact pin. Null for other people when the author chose an area."
+    )
+    location_mode: Literal["pin", "area"] | None = Field(
+        description=(
+            "pin, area, or null when the post has no point. "
+            "Posts saved before the map, if they have coordinates, come back as pin."
+        )
+    )
+    radius_km: float | None = Field(
+        description="Circle radius in kilometers. Null unless location_mode is area."
+    )
+    # Center of the circle. The page draws the disk from these and does not
+    # drop a marker on them. Empty for a pin. For an area they are the same
+    # stored center the author set, including for other people, because a
+    # circle has to have a center. See docs/adr/014-map.md.
+    circle_latitude: float | None = Field(
+        description="Center of the area circle. Null for a pin."
+    )
+    circle_longitude: float | None = Field(
+        description="Center of the area circle. Null for a pin."
+    )
     status: str
     card_height: int
     author_name: str

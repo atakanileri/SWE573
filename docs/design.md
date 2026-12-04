@@ -1,6 +1,6 @@
 # Design — Milestone 2
 
-This is the design of the system as it runs for the 0.2.0-beta release. It matches the code on `main`. The longer "why" notes are the ADRs in `docs/adr/`. The folder-by-folder guide is still `docs/prototype-guide.md`.
+This is the design of the system as it runs for the 0.2.0-beta release, plus later work: analytics (ADR 010), photos (ADR 011), stories and comments (ADR 012), and the map (ADR 014). The longer "why" notes are the ADRs in `docs/adr/`. The folder-by-folder guide is still `docs/prototype-guide.md`.
 
 Diagrams are separate files, so this page only links to them:
 
@@ -33,13 +33,19 @@ Docker is the way to start that one process. Compose is a single service and a S
 
 ## Data model
 
-The tables are `users`, `sessions`, `crafts`, `favorites`, `reports`, `craft_images`, `craft_stories`, `craft_comments`, `vocabulary`, `admins`, `visits`, and `counter`. The picture is in [the data model diagram](diagrams/data-model.md).
+The tables are `users`, `sessions`, `crafts`, `craft_details`, `craft_locations`, `craft_images`, `craft_stories`, `craft_comments`, `favorites`, `reports`, `vocabulary`, `admins`, `visits`, and `counter`. The picture is in [the data model diagram](diagrams/data-model.md).
 
 A person has an email, a display name, and a password hash. `email_verified` is a column so login has a flag to check. Register sets it to true immediately. There is no mail server. ADR 003 describes that stub.
 
 A session row is the login token and an expiry (7 days). Logout deletes the row.
 
 A craft stores the post: title, description, category, tags (JSON), dimensions, colors, tools, backstory, optional note, location text, optional latitude and longitude, optional image URL, and `status`.
+
+A pin or an area is a row in `craft_locations` (`mode`, `radius_km`), one per craft. The center stays in the latitude and longitude columns that were already on `crafts`. Posts saved before that table, if they have coordinates, are shown as a pin. ADR 014.
+
+### Size, pattern, and video are a second row
+
+Height, width, depth, diameter, unit, pattern, and a YouTube link are columns on `craft_details`, one row per craft. `create_all` creates that table on the database that is already deployed. The text column `crafts.dimensions` stays. A new post writes a short line there, such as `120 × 180 cm`. A post from before this table has no detail row, and the page shows that old text. Publishing needs a unit (`cm`, `mm`, `m`, or `inch`) and either height and width, or a diameter. Depth is optional. Publishing also needs at least one uploaded photo. ADR 013 is the note.
 
 ### Drafts use the status field that was already there
 
@@ -92,7 +98,7 @@ A visit is a row in `visits`: a short page name and `created_at`. There is no IP
 
 Startup creates tables with SQLAlchemy `create_all`. That creates a table that is missing. It does not add a column to a table that already exists. The live site is Render Postgres, and that database already has `users` and `crafts` from the first deploy.
 
-So a new column, such as a `role` on `users` or a new flag on `crafts`, would show up in a fresh SQLite file and would stay missing on the deployed database until someone dropped it. The rule for this release is: a new idea is a new table, or it reuses a column that is already there. Drafts reused `status`. Tags, the admin flag, visits, photos, stories, and comments are new tables. `constants.py` is only the starter list copied into `vocabulary` when a name is missing. The same startup step makes sure the demo account has an `admins` row, including when the sample crafts are not inserted again.
+So a new column, such as a `role` on `users` or a new flag on `crafts`, would show up in a fresh SQLite file and would stay missing on the deployed database until someone dropped it. The rule for this release is: a new idea is a new table, or it reuses a column that is already there. Drafts reused `status`. Tags, the admin flag, visits, photos, stories, comments, structured size (`craft_details`, ADR 013), and the map's pin-or-area choice (`craft_locations`, ADR 014) are new tables. `constants.py` is only the starter list copied into `vocabulary` when a name is missing. The same startup step makes sure the demo account has an `admins` row, including when the sample crafts are not inserted again.
 
 `database.py` says the same thing at the top of the file. ADR 007 is where the deploy decision is written, including the choice not to add Alembic yet. Deleting the local file, or the Render database, is how a real column change would be applied while the data is still sample data.
 
@@ -104,7 +110,6 @@ So a new column, such as a `role` on `users` or a new flag on `crafts`, would sh
 
 These are still requirements, and they are not in this design as built features:
 
-- A real map. The post page draws the mockup's grey grid and a pin. Issue #18.
 - Email verification and password reset. ADR 003.
 - Scheduled database backups. ADR 006 and ADR 007.
 - Renaming or deleting an official tag. Posts already store the text. ADR 008.
