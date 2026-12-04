@@ -21,6 +21,16 @@ let formMap = null;
 let formMarker = null;
 let formCircle = null;
 let detailMap = null;
+// Photos the form is holding. id is set once the file is in the database.
+// file is set for a photo that is still only in the browser. src is a blob
+// URL (or empty if a saved photo could not be fetched). The first item is
+// the cover. Removed saved ids wait here until the next save.
+let formPhotos = [];
+let removedPhotoIds = [];
+let photoKey = 1;
+let editingStatus = null;
+const MAX_PHOTOS = 7;
+const MAX_PHOTO_BYTES = 2 * 1024 * 1024;
 
 function $(id) {
   return document.getElementById(id);
@@ -91,6 +101,54 @@ async function api(method, path, body) {
   return result;
 }
 
+// api() always sends JSON. A file needs multipart, and setting Content-Type
+// ourselves would drop the boundary the browser has to add.
+async function apiUpload(path, formData) {
+  const opts = { method: "POST", headers: {}, body: formData };
+  if (token) opts.headers.Authorization = "Bearer " + token;
+  let response;
+  try {
+    response = await fetch(path, opts);
+  } catch (err) {
+    return { ok: false, status: 0, data: { detail: "Could not reach the API." } };
+  }
+  let data = null;
+  const text = await response.text();
+  if (text) {
+    try {
+      data = JSON.parse(text);
+    } catch (err) {
+      data = { detail: text };
+    }
+  }
+  const result = { ok: response.ok, status: response.status, data: data };
+  if (response.status === 401 && token) {
+    clearSession();
+    showLanding("Your session ended. Please log in again.");
+    result.loggedOut = true;
+  }
+  return result;
+}
+
+function httpImage(url) {
+  if (url && /^https?:\/\//i.test(url)) return url;
+  return "";
+}
+
+async function fetchBlobUrl(path) {
+  // An img tag cannot send the bearer token, so the page fetches the bytes
+  // and shows a blob URL. The image route still requires a login.
+  try {
+    const response = await fetch(path, {
+      headers: token ? { Authorization: "Bearer " + token } : {},
+    });
+    if (!response.ok) return "";
+    return URL.createObjectURL(await response.blob());
+  } catch (err) {
+    return "";
+  }
+}
+
 function clearSession() {
   token = null;
   me = null;
@@ -108,9 +166,21 @@ function show(which) {
   $("vForm").className = which === "form" ? "" : "hide";
   $("vProposals").className = which === "proposals" ? "" : "hide";
   $("vReports").className = which === "reports" ? "" : "hide";
+  $("vAnalytics").className = which === "analytics" ? "" : "hide";
   $("vLanding").className = which === "landing" ? "" : "hide";
   $("hdr").className = which === "landing" ? "hide" : "";
   window.scrollTo(0, 0);
+}
+
+function recordVisit(path) {
+  // One row per view. The server stores the page name and the time.
+  // It does not store an IP address. A failure must not block the page,
+  // and this does not go through api(), so a failed write cannot log us out.
+  return fetch("/api/visits", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ path: path }),
+  }).catch(function () {});
 }
 
 function showLanding(message) {
@@ -135,6 +205,8 @@ function setAuthMode(registering) {
 async function enterApp() {
   $("userBtn").textContent = me.display_name + " ▾";
   $("mReports").className = me && me.is_admin ? "" : "hide";
+  $("mAnalytics").className = me && me.is_admin ? "" : "hide";
+  recordVisit("browse");
   show("home");
   view = "home";
   chip = "All";
@@ -225,28 +297,139 @@ async function loadCrafts() {
     return;
   }
   crafts = res.data;
-  renderGrid();
+  await renderGrid();
+}
+
+async function ensureCover(craft) {
+  if (craft.coverReady) return;
+  const images = (craft.images || []).slice().sort(function (a, b) {
+    return a.position - b.position;
+  });
+  if (images.length) craft.coverSrc = await fetchBlobUrl(images[0].url);
+  else craft.coverSrc = httpImage(craft.image_url);
+  craft.coverReady = true;
+}
+
+async function ensureGallery(craft) {
+  if (craft._srcs) return;
+  const images = (craft.images || []).slice().sort(function (a, b) {
+    return a.position - b.position;
+  });
+  if (!images.length) {
+    const link = httpImage(craft.image_url);
+    craft._srcs = link ? [link] : [];
+    craft.coverSrc = link;
+    craft.coverReady = true;
+    return;
+  }
+  const srcs = [];
+  for (let i = 0; i < images.length; i++) {
+    const src = await fetchBlobUrl(images[i].url);
+    if (src) srcs.push(src);
+  }
+  craft._srcs = srcs;
+  craft.coverSrc = srcs[0] || "";
+  craft.coverReady = true;
+}
+
+// One letter per craft family. styles.css paints .swatch.t, .ph-t, and the rest.
+function swatchKey(category) {
+  const known = {
+    textiles: "t",
+    pottery: "p",
+    carving: "c",
+    jewelry: "j",
+    painting: "n",
+    embroidery: "e",
+    metalwork: "m",
+  };
+  const name = String(category || "").trim().toLowerCase();
+  return known[name] || "other";
 }
 
 function photoHtml(craft, tall) {
   const height = tall ? Math.max((craft.card_height || 240) + 80, 360) : craft.card_height || 220;
   const alt = esc(craft.title) + (tall ? " — photo" : "");
+  const src = craft.coverSrc || httpImage(craft.image_url);
   let img = "";
-  if (craft.image_url && /^https?:\/\//i.test(craft.image_url)) {
-    img = '<img alt="' + alt + '" src="' + esc(craft.image_url) + '">';
-  }
+  if (src) img = '<img alt="' + alt + '" src="' + esc(src) + '">';
   return (
-    '<div class="ph" style="height:' + height + 'px">' +
+    '<div class="ph ph-' + swatchKey(craft.category) + '" style="height:' + height + 'px">' +
     img +
     '<div class="ic">▧</div><div class="pn">' + esc(craft.title) + (tall ? " — photo" : "") + "</div></div>"
   );
 }
 
-function renderGrid() {
+function detailPhotos(craft) {
+  const srcs = craft._srcs || [];
+  if (!srcs.length) return photoHtml(craft, true);
+  const height = Math.max((craft.card_height || 240) + 80, 280);
+  return (
+    '<div class="gallery">' +
+    srcs
+      .map(function (src, index) {
+        const alt = esc(craft.title || "Craft") + " — photo " + (index + 1);
+        const boxHeight = index === 0 ? height : 200;
+        return (
+          '<div class="zoombox" style="height:' + boxHeight + 'px">' +
+          '<img alt="' + alt + '" src="' + esc(src) + '"></div>'
+        );
+      })
+      .join("") +
+    "</div>"
+  );
+}
+
+// The round lens follows the cursor and shows that spot at 2.5x.
+// The photo is object-fit: cover, so the zoom uses the same crop.
+function bindMagnifier(box) {
+  const img = box.querySelector("img");
+  if (!img || box.querySelector(".lens")) return;
+  const lens = document.createElement("div");
+  lens.className = "lens";
+  box.appendChild(lens);
+  const zoom = 2.5;
+
+  function hide() {
+    lens.style.display = "none";
+  }
+
+  box.addEventListener("mousemove", function (event) {
+    const rect = box.getBoundingClientRect();
+    const x = event.clientX - rect.left;
+    const y = event.clientY - rect.top;
+    if (x < 0 || y < 0 || x > rect.width || y > rect.height || !img.naturalWidth) {
+      hide();
+      return;
+    }
+    const scale = Math.max(rect.width / img.naturalWidth, rect.height / img.naturalHeight);
+    const dispW = img.naturalWidth * scale;
+    const dispH = img.naturalHeight * scale;
+    const px = x + (dispW - rect.width) / 2;
+    const py = y + (dispH - rect.height) / 2;
+    const size = Math.max(72, Math.min(140, Math.round(Math.min(rect.width, rect.height) * 0.55)));
+    lens.style.display = "block";
+    lens.style.width = size + "px";
+    lens.style.height = size + "px";
+    lens.style.left = x - size / 2 + "px";
+    lens.style.top = y - size / 2 + "px";
+    lens.style.backgroundImage = "url(" + JSON.stringify(img.src) + ")";
+    lens.style.backgroundSize = dispW * zoom + "px " + dispH * zoom + "px";
+    lens.style.backgroundPosition = -(px * zoom - size / 2) + "px " + -(py * zoom - size / 2) + "px";
+  });
+  box.addEventListener("mouseleave", hide);
+}
+
+function bindMagnifiers(root) {
+  root.querySelectorAll(".zoombox").forEach(bindMagnifier);
+}
+
+async function renderGrid() {
   if (!crafts.length) {
     $("grid").innerHTML = '<div class="empty">' + esc(emptyMessage()) + "</div>";
     return;
   }
+  await Promise.all(crafts.map(ensureCover));
   $("grid").innerHTML = crafts
     .map(function (craft) {
       const heart = craft.status === "draft"
@@ -254,11 +437,15 @@ function renderGrid() {
         : '<button type="button" class="heart' + (craft.favorited ? " on" : "") + '" data-fav="' + craft.id + '" aria-label="Favorite">' +
           (craft.favorited ? "♥" : "♡") + "</button>";
       const badge = craft.status === "draft" ? '<span class="badge">Draft · only you can see this</span>' : "";
+      const category = craft.category ? '<div class="cat">' + esc(craft.category) + "</div>" : "";
+      const maker = craft.author_name ? esc(craft.author_name) + " · " : "";
       return (
         '<div class="card" tabindex="0" role="link" data-id="' + craft.id + '">' +
+        '<div class="swatch ' + swatchKey(craft.category) + '"></div>' +
         photoHtml(craft, false) +
-        '<div class="cb"><div class="ct">' + esc(craft.title) + "</div>" +
-        '<div class="loc"><i class="pin"></i>' + esc(craft.location_text || "Location not set") + "</div>" +
+        '<div class="cb">' + category +
+        '<div class="ct">' + esc(craft.title) + "</div>" +
+        '<div class="loc">' + maker + '<i class="pin"></i>' + esc(craft.location_text || "Location not set") + "</div>" +
         badge + heart + "</div></div>"
       );
     })
@@ -271,28 +458,31 @@ const TILE_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">Open
 const MAP_START = [20, 0];
 const MAP_START_ZOOM = 2;
 
-function fixLeafletIcons() {
-  // Leaflet builds the pin address as "folder + file name". A full URL still
-  // gets that folder stuck on the front, so the image 404s. Dropping this
-  // method makes it use the URL below as it is. The images live on the CDN,
-  // next to the Leaflet script, not on this site.
-  if (typeof L === "undefined" || L.Icon.Default.prototype._iconsFixed) return;
-  delete L.Icon.Default.prototype._getIconUrl;
-  L.Icon.Default.mergeOptions({
-    iconRetinaUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png",
-    iconUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png",
-    shadowUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png",
+function weftColor(name, fallback) {
+  // Leaflet wants a colour string. The page stores those on :root.
+  const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  return value || fallback;
+}
+
+function pinIcon() {
+  // A clay pin with a walnut edge, not Leaflet's blue image.
+  return L.divIcon({
+    className: "map-pin-wrap",
+    html: '<span class="map-pin"></span>',
+    iconSize: [22, 22],
+    iconAnchor: [11, 20],
   });
-  L.Icon.Default.prototype._iconsFixed = true;
 }
 
 function areaStyle(meters) {
+  const clay = weftColor("--clay", "#c2755a");
+  const walnut = weftColor("--walnut", "#6b4a32");
   return {
     radius: meters,
-    color: "#c0582b",
+    color: walnut,
     weight: 2,
-    fillColor: "#c0582b",
-    fillOpacity: 0.15,
+    fillColor: clay,
+    fillOpacity: 0.22,
   };
 }
 
@@ -367,7 +557,7 @@ function syncFormMap(refit) {
     return;
   }
   if (!formMarker) {
-    formMarker = L.marker(point, { draggable: true }).addTo(formMap);
+    formMarker = L.marker(point, { draggable: true, icon: pinIcon() }).addTo(formMap);
     formMarker.on("dragend", onFormMarkerDrag);
   } else {
     formMarker.setLatLng(point);
@@ -397,7 +587,6 @@ function ensureFormMap() {
     $("fLocLbl").textContent = "The map did not load. You can still type a place name, and a latitude and longitude.";
     return;
   }
-  fixLeafletIcons();
   if (!formMap) {
     // scrollWheelZoom is off so the long form can still scroll.
     formMap = L.map("fMap", { scrollWheelZoom: false }).setView(MAP_START, MAP_START_ZOOM);
@@ -442,7 +631,6 @@ function mountDetailMap(craft) {
     el.textContent = "The map did not load.";
     return;
   }
-  fixLeafletIcons();
   const pin = craft.latitude != null && craft.longitude != null
     ? [Number(craft.latitude), Number(craft.longitude)]
     : null;
@@ -457,10 +645,10 @@ function mountDetailMap(craft) {
     detailMap.setView(circlePoint, 8);
     const circle = L.circle(circlePoint, areaStyle(Number(craft.radius_km) * 1000)).addTo(detailMap);
     // latitude is only present for the author. Other people get the circle alone.
-    if (pin) L.marker(pin).addTo(detailMap);
+    if (pin) L.marker(pin, { icon: pinIcon() }).addTo(detailMap);
     detailMap.fitBounds(circle.getBounds(), { padding: [16, 16], maxZoom: 13 });
   } else if (pin) {
-    L.marker(pin).addTo(detailMap);
+    L.marker(pin, { icon: pinIcon() }).addTo(detailMap);
     detailMap.setView(pin, 11);
   } else {
     detailMap.setView(MAP_START, MAP_START_ZOOM);
@@ -503,10 +691,12 @@ function fillDetail(craft, preview) {
   const mapNote = ownArea
     ? '<p class="hint">You see the center pin because this is your post. Other people see only the circle.</p>'
     : "";
+  const categoryLine = craft.category ? '<div class="cat">' + esc(craft.category) + "</div>" : "";
   $("det").innerHTML =
     '<button type="button" class="x" id="closeDet" aria-label="Close">×</button>' +
-    '<div class="det">' + photoHtml(craft, true) +
-    '<div class="info"><h1>' + esc(craft.title) + "</h1>" +
+    '<div class="swatch ' + swatchKey(craft.category) + '"></div>' +
+    '<div class="det">' + detailPhotos(craft) +
+    '<div class="info">' + categoryLine + '<h1>' + esc(craft.title) + "</h1>" +
     '<div class="by">Posted by ' + esc(craft.author_name || (me && me.display_name) || "") + "</div>" +
     draftHint +
     '<div class="kv"><b>Category</b>' + esc(craft.category || "—") + "</div>" +
@@ -520,7 +710,8 @@ function fillDetail(craft, preview) {
     mapBox +
     '<div class="map-caption">' + esc(mapCaption(craft)) + "</div>" +
     mapNote +
-    '<div style="margin-top:16px">' + actions + "</div></div></div>";
+    '<div style="margin-top:16px">' + actions + "</div></div></div>" +
+    talkSection(preview, craft);
   $("ovDet").classList.add("open");
   mountDetailMap(craft);
   const close = $("closeDet");
@@ -533,6 +724,116 @@ function fillDetail(craft, preview) {
   if (edit) edit.addEventListener("click", function () { closeOv("ovDet"); openForm(craft); });
   const del = $("detDelete");
   if (del) del.addEventListener("click", function () { deleteCraft(craft); });
+  if (!preview && craft.status === "published") wireTalk(craft.id);
+  bindMagnifiers($("det"));
+}
+
+// Stories and comments sit under the post. They are not the backstory,
+// and they are not nested in each other. The API returns newest first.
+function talkSection(preview, craft) {
+  if (preview || craft.status !== "published") return "";
+  return (
+    '<section class="talk" id="craftTalk">' +
+    '<div class="talk-col">' +
+    "<h2>Stories</h2>" +
+    '<p class="hint">Your own experience with this craft, or a similar one. Separate from the backstory above. No replies. Newest first.</p>' +
+    '<ul id="storyList" class="talk-list"></ul>' +
+    '<label class="sr" for="storyBody">Your story</label>' +
+    '<textarea id="storyBody" rows="3" maxlength="2000" placeholder="What was it like to make or use a craft like this?"></textarea>' +
+    '<button type="button" class="b" id="addStory">Add story</button>' +
+    "</div>" +
+    '<div class="talk-col">' +
+    "<h2>Comments</h2>" +
+    '<p class="hint">A short note on this post. Not a reply, and not a story. Newest first.</p>' +
+    '<ul id="commentList" class="talk-list"></ul>' +
+    '<label class="sr" for="commentBody">Your comment</label>' +
+    '<textarea id="commentBody" rows="2" maxlength="1000" placeholder="Write a comment…"></textarea>' +
+    '<button type="button" class="b" id="addComment">Add comment</button>' +
+    "</div></section>"
+  );
+}
+
+function shortDate(value) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  return date.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+}
+
+function renderEntries(listId, rows) {
+  const list = $(listId);
+  if (!list) return;
+  if (!rows.length) {
+    list.innerHTML = '<li class="talk-empty">Nothing here yet.</li>';
+    return;
+  }
+  const admin = me && me.is_admin;
+  list.innerHTML = rows.map(function (row) {
+    const canDelete = row.mine || admin;
+    const button = canDelete
+      ? ' · <button type="button" class="link" data-delete-entry="' + row.id + '">Delete</button>'
+      : "";
+    return (
+      '<li class="talk-item"><p>' + esc(row.body) + "</p>" +
+      '<div class="talk-meta">' + esc(row.author_name) + " · " + esc(shortDate(row.created_at)) +
+      button + "</div></li>"
+    );
+  }).join("");
+}
+
+async function loadEntries(craftId, kind, listId) {
+  const res = await api("GET", "/api/crafts/" + craftId + "/" + kind);
+  if (!res.ok) {
+    if (!res.loggedOut) toast(errorText(res.data));
+    return;
+  }
+  renderEntries(listId, res.data || []);
+}
+
+async function addEntry(craftId, kind, fieldId, listId) {
+  const field = $(fieldId);
+  const text = field.value.trim();
+  if (!text) {
+    toast("Write something first.");
+    return;
+  }
+  const res = await api("POST", "/api/crafts/" + craftId + "/" + kind, { body: text });
+  if (!res.ok) {
+    if (!res.loggedOut) toast(errorText(res.data));
+    return;
+  }
+  field.value = "";
+  await loadEntries(craftId, kind, listId);
+}
+
+async function deleteEntry(craftId, kind, entryId, listId, noun) {
+  if (!confirm("Delete this " + noun + "?")) return;
+  const res = await api("DELETE", "/api/crafts/" + craftId + "/" + kind + "/" + entryId);
+  if (!res.ok) {
+    if (!res.loggedOut) toast(errorText(res.data));
+    return;
+  }
+  await loadEntries(craftId, kind, listId);
+}
+
+function wireTalk(craftId) {
+  $("addStory").addEventListener("click", function () {
+    addEntry(craftId, "stories", "storyBody", "storyList");
+  });
+  $("addComment").addEventListener("click", function () {
+    addEntry(craftId, "comments", "commentBody", "commentList");
+  });
+  $("storyList").addEventListener("click", function (event) {
+    const button = event.target.closest("[data-delete-entry]");
+    if (!button) return;
+    deleteEntry(craftId, "stories", button.getAttribute("data-delete-entry"), "storyList", "story");
+  });
+  $("commentList").addEventListener("click", function (event) {
+    const button = event.target.closest("[data-delete-entry]");
+    if (!button) return;
+    deleteEntry(craftId, "comments", button.getAttribute("data-delete-entry"), "commentList", "comment");
+  });
+  loadEntries(craftId, "stories", "storyList");
+  loadEntries(craftId, "comments", "commentList");
 }
 
 async function openDetail(id) {
@@ -541,7 +842,9 @@ async function openDetail(id) {
     if (!res.loggedOut) toast(errorText(res.data));
     return;
   }
+  await ensureGallery(res.data);
   fillDetail(res.data, false);
+  recordVisit("post");
 }
 
 function closeOv(id) {
@@ -611,6 +914,8 @@ async function refreshDraftCount() {
 
 function go(next) {
   view = next;
+  const pages = { home: "browse", mine: "mine", drafts: "drafts", favs: "favorites" };
+  recordVisit(pages[next] || "browse");
   show("home");
   loadCrafts();
 }
@@ -634,6 +939,157 @@ function setField(id, value) {
   $(id).value = value || "";
 }
 
+function clearFormPhotos() {
+  formPhotos.forEach(function (photo) {
+    if (photo.src && photo.src.indexOf("blob:") === 0) URL.revokeObjectURL(photo.src);
+  });
+  formPhotos = [];
+  removedPhotoIds = [];
+}
+
+function isPhotoFile(file) {
+  const type = (file.type || "").toLowerCase();
+  if (type === "image/jpeg" || type === "image/png" || type === "image/webp") return true;
+  return /\.(jpe?g|png|webp)$/i.test(file.name || "");
+}
+
+function addFiles(fileList) {
+  const files = Array.prototype.slice.call(fileList || []);
+  let toldMax = false;
+  files.forEach(function (file) {
+    if (formPhotos.length >= MAX_PHOTOS) {
+      if (!toldMax) toast("A post can have at most 7 photos.");
+      toldMax = true;
+      return;
+    }
+    if (!isPhotoFile(file)) {
+      toast((file.name || "That file") + " is not a jpeg, png, or webp.");
+      return;
+    }
+    if (!file.size) {
+      toast((file.name || "That file") + " is empty.");
+      return;
+    }
+    if (file.size > MAX_PHOTO_BYTES) {
+      toast((file.name || "That file") + " is larger than 2 MB.");
+      return;
+    }
+    formPhotos.push({
+      key: photoKey++,
+      id: null,
+      file: file,
+      src: URL.createObjectURL(file),
+    });
+  });
+  renderPhotoList();
+  $("fPhotos").classList.remove("err");
+}
+
+function renderPhotoList() {
+  const list = $("photoList");
+  if (!formPhotos.length) {
+    list.innerHTML = "";
+    return;
+  }
+  list.innerHTML = formPhotos
+    .map(function (photo, index) {
+      const cover = index === 0 ? '<span class="hint">Cover</span>' : "";
+      const up = index === 0 ? "" : '<button type="button" class="b" data-up="' + photo.key + '">Move up</button>';
+      const frame = photo.src
+        ? '<div class="zoombox"><img alt="Photo ' + (index + 1) + '" src="' + esc(photo.src) + '"></div>'
+        : '<div class="zoombox"></div>';
+      return (
+        '<div class="thumb">' + frame +
+        '<div class="thumb-actions">' + cover + up +
+        '<button type="button" class="b" data-remove="' + photo.key + '">Remove</button></div></div>'
+      );
+    })
+    .join("");
+  bindMagnifiers(list);
+}
+
+function movePhoto(key) {
+  const index = formPhotos.findIndex(function (photo) { return photo.key === key; });
+  if (index <= 0) return;
+  const previous = formPhotos[index - 1];
+  formPhotos[index - 1] = formPhotos[index];
+  formPhotos[index] = previous;
+  renderPhotoList();
+}
+
+function removePhoto(key) {
+  const index = formPhotos.findIndex(function (photo) { return photo.key === key; });
+  if (index < 0) return;
+  const photo = formPhotos[index];
+  if (photo.id) removedPhotoIds.push(photo.id);
+  if (photo.src && photo.src.indexOf("blob:") === 0) URL.revokeObjectURL(photo.src);
+  formPhotos.splice(index, 1);
+  renderPhotoList();
+}
+
+async function deleteRemoved(craftId) {
+  const pending = removedPhotoIds.slice();
+  for (let i = 0; i < pending.length; i++) {
+    const res = await api("DELETE", "/api/crafts/" + craftId + "/images/" + pending[i]);
+    if (!res.ok && res.status !== 404) return res;
+    removedPhotoIds = removedPhotoIds.filter(function (id) { return id !== pending[i]; });
+  }
+  return { ok: true };
+}
+
+async function uploadNew(craftId) {
+  for (let i = 0; i < formPhotos.length; i++) {
+    const photo = formPhotos[i];
+    if (photo.id) continue;
+    const form = new FormData();
+    form.append("file", photo.file, photo.file.name || "photo");
+    const res = await apiUpload("/api/crafts/" + craftId + "/images", form);
+    if (!res.ok) return res;
+    photo.id = res.data.id;
+    photo.file = null;
+  }
+  return { ok: true };
+}
+
+async function syncPhotos(craftId) {
+  // Upload before delete unless that would pass 7. Replacing the only
+  // photo of a published post uploads the new one first, so the post
+  // never tries to drop its last photo.
+  const onServer = formPhotos.filter(function (photo) { return photo.id; }).length + removedPhotoIds.length;
+  const adding = formPhotos.filter(function (photo) { return !photo.id; }).length;
+  let res;
+  if (onServer + adding > MAX_PHOTOS) {
+    res = await deleteRemoved(craftId);
+    if (!res.ok) return res;
+    res = await uploadNew(craftId);
+    if (!res.ok) return res;
+  } else {
+    res = await uploadNew(craftId);
+    if (!res.ok) return res;
+    res = await deleteRemoved(craftId);
+    if (!res.ok) return res;
+  }
+  const ids = formPhotos.map(function (photo) { return photo.id; }).filter(function (id) { return id != null; });
+  if (!ids.length) return { ok: true };
+  return api("PUT", "/api/crafts/" + craftId + "/images/order", { ids: ids });
+}
+
+async function loadFormPhotos(craft) {
+  clearFormPhotos();
+  const images = (craft.images || []).slice().sort(function (a, b) {
+    return a.position - b.position;
+  });
+  for (let i = 0; i < images.length; i++) {
+    formPhotos.push({
+      key: photoKey++,
+      id: images[i].id,
+      file: null,
+      src: await fetchBlobUrl(images[i].url),
+    });
+  }
+  renderPhotoList();
+}
+
 async function openForm(craft) {
   // Ask again so a name an admin just approved is on the picker.
   await loadMeta();
@@ -642,6 +1098,7 @@ async function openForm(craft) {
   $("formErrors").textContent = "";
   if (craft) {
     editingId = craft.id;
+    editingStatus = craft.status;
     selectedCategory = craft.category || "";
     selectedTags = (craft.tags || []).slice();
     setField("iTitle", craft.title);
@@ -659,8 +1116,12 @@ async function openForm(craft) {
     setRadius(craft.radius_km == null ? 10 : craft.radius_km);
     $("formHeading").textContent = craft.status === "draft" ? "Edit draft" : "Edit craft";
     $("draftNote").textContent = craft.status === "draft" ? "Editing a draft" : "Editing your post";
+    await loadFormPhotos(craft);
   } else {
     editingId = null;
+    editingStatus = null;
+    clearFormPhotos();
+    renderPhotoList();
     selectedCategory = "";
     selectedTags = [];
     ["iTitle", "iDesc", "iPhoto", "iDim", "iCol", "iTools", "iBack", "iCustom", "iLoc", "iLat", "iLng"].forEach(function (id) {
@@ -685,6 +1146,7 @@ async function openForm(craft) {
   show("form");
   setNav(false);
   ensureFormMap();
+  recordVisit("form");
 }
 
 function numOrNull(raw) {
@@ -721,10 +1183,15 @@ function readForm(status) {
 
 function highlight(status, body) {
   const publish = status === "published";
+  const photosOk = !publish || formPhotos.length > 0;
+  const urlOk = !body.image_url || /^https?:\/\//i.test(body.image_url);
+  $("photoErr").textContent = !photosOk
+    ? "Add at least one photo before publishing."
+    : "A photo link should start with http:// or https://.";
   const checks = [
     ["fTitle", !!body.title],
     ["fDesc", !publish || !!body.description],
-    ["fPhotos", !body.image_url || /^https?:\/\//i.test(body.image_url)],
+    ["fPhotos", photosOk && urlOk],
     ["fCat", !publish || !!body.category],
     ["fTags", !publish || body.tags.length > 0],
     ["fDim", !publish || !!body.dimensions],
@@ -765,19 +1232,44 @@ async function save(status) {
     return;
   }
 
-  const path = editingId ? "/api/crafts/" + editingId : "/api/crafts";
-  const method = editingId ? "PUT" : "POST";
-  const res = await api(method, path, body);
-  if (!res.ok) {
-    if (!res.loggedOut) {
-      showFormErrors(errorText(res.data));
-      toast("The server rejected the post.");
+  // The words are saved first. Photos are uploaded onto that row. Publish
+  // is a second save, once the photo rows exist. Editing a post that is
+  // already published does not turn it into a draft on the way.
+  const keepPublished = editingId && editingStatus === "published" && status === "published";
+  if (!editingId) {
+    const created = await api("POST", "/api/crafts", readForm("draft"));
+    if (!created.ok) {
+      if (!created.loggedOut) {
+        showFormErrors(errorText(created.data));
+        toast("The server rejected the post.");
+      }
+      return;
+    }
+    editingId = created.data.id;
+    editingStatus = "draft";
+  } else if (!keepPublished) {
+    const drafted = await api("PUT", "/api/crafts/" + editingId, readForm("draft"));
+    if (!drafted.ok) {
+      if (!drafted.loggedOut) {
+        showFormErrors(errorText(drafted.data));
+        toast("The server rejected the post.");
+      }
+      return;
+    }
+    editingStatus = "draft";
+  }
+
+  const synced = await syncPhotos(editingId);
+  if (!synced.ok) {
+    if (!synced.loggedOut) {
+      showFormErrors(errorText(synced.data));
+      toast("A photo was not saved.");
     }
     return;
   }
-  $("formErrors").classList.add("hide");
+
   if (status === "draft") {
-    editingId = res.data.id;
+    $("formErrors").classList.add("hide");
     $("draftNote").textContent = "Saved as draft just now";
     $("formHeading").textContent = "Edit draft";
     // The button is at the bottom. Scroll up so the new heading is visible.
@@ -786,6 +1278,21 @@ async function save(status) {
     refreshDraftCount();
     return;
   }
+
+  const published = await api("PUT", "/api/crafts/" + editingId, readForm("published"));
+  if (!published.ok) {
+    if (!published.loggedOut) {
+      showFormErrors(errorText(published.data));
+      toast("The server rejected the post.");
+      if (editingStatus !== "published") {
+        $("draftNote").textContent = "Saved as draft — publishing was rejected";
+        $("formHeading").textContent = "Edit draft";
+      }
+    }
+    return;
+  }
+  editingStatus = "published";
+  $("formErrors").classList.add("hide");
   chip = "All";
   $("q").value = "";
   renderChips();
@@ -800,11 +1307,18 @@ function preview() {
   if (Number.isNaN(body.longitude)) body.longitude = null;
   // Preview matches what other people will see. An area is the circle only.
   const area = body.location_mode === "area";
+  const srcs = formPhotos.map(function (photo) { return photo.src; }).filter(Boolean);
+  if (!srcs.length) {
+    const link = httpImage(body.image_url);
+    if (link) srcs.push(link);
+  }
   fillDetail(
     {
       title: body.title || "Untitled",
       description: body.description,
       image_url: body.image_url,
+      _srcs: srcs,
+      coverSrc: srcs[0] || "",
       category: body.category,
       tags: body.tags,
       dimensions: body.dimensions,
@@ -831,6 +1345,7 @@ function preview() {
 
 async function boot() {
   if (!token) {
+    recordVisit("landing");
     showLanding();
     return;
   }
@@ -853,6 +1368,7 @@ $("mDrafts").addEventListener("click", function () { $("menu").classList.remove(
 $("mFavs").addEventListener("click", function () { $("menu").classList.remove("open"); go("favs"); });
 $("mProposals").addEventListener("click", function () { openProposals(); });
 $("mReports").addEventListener("click", function () { openReports(); });
+$("mAnalytics").addEventListener("click", function () { openAnalytics(); });
 $("mLogout").addEventListener("click", async function () {
   $("menu").classList.remove("open");
   await api("POST", "/api/auth/logout");
@@ -860,6 +1376,7 @@ $("mLogout").addEventListener("click", async function () {
   // Register hides the login form. Logging out should bring that form back.
   setAuthMode(false);
   showLanding();
+  recordVisit("landing");
 });
 $("userBtn").addEventListener("click", function (event) {
   event.stopPropagation();
@@ -1024,6 +1541,7 @@ async function openProposals() {
   }
   show("proposals");
   setNav(false);
+  recordVisit("proposals");
 }
 
 async function decide(id, action) {
@@ -1115,6 +1633,7 @@ async function openReports() {
   fillHiddenRows(hidden.data || []);
   show("reports");
   setNav(false);
+  recordVisit("reports");
 }
 
 async function reviewReport(id, action) {
@@ -1154,9 +1673,165 @@ $("hiddenList").addEventListener("click", function (event) {
   if (remove) moderateHidden(remove.getAttribute("data-delete-hidden"), "delete");
 });
 
+function drawTrafficChart(days) {
+  // Thirty points. x is the day, y is the count. Three polylines, no library.
+  const width = 640;
+  const height = 240;
+  const left = 40;
+  const right = 16;
+  const top = 16;
+  const bottom = 32;
+  const innerW = width - left - right;
+  const innerH = height - top - bottom;
+  let peak = 1;
+  days.forEach(function (day) {
+    peak = Math.max(peak, day.visits, day.new_users, day.new_posts);
+  });
+
+  function xAt(index) {
+    if (days.length < 2) return left;
+    return left + (index / (days.length - 1)) * innerW;
+  }
+
+  function yAt(value) {
+    return top + innerH - (value / peak) * innerH;
+  }
+
+  function points(key) {
+    return days
+      .map(function (day, index) {
+        return xAt(index).toFixed(1) + "," + yAt(day[key]).toFixed(1);
+      })
+      .join(" ");
+  }
+
+  const grid = [0, peak].concat(peak > 2 ? [Math.round(peak / 2)] : []);
+  let marks = "";
+  grid.forEach(function (value) {
+    const y = yAt(value).toFixed(1);
+    marks +=
+      '<line x1="' + left + '" y1="' + y + '" x2="' + (width - right) + '" y2="' + y + '" stroke="var(--line)" />' +
+      '<text x="' + (left - 6) + '" y="' + (Number(y) + 4) + '" text-anchor="end" font-size="11" fill="var(--walnut)">' + value + "</text>";
+  });
+  days.forEach(function (day, index) {
+    if (index % 5 !== 0 && index !== days.length - 1) return;
+    const label = /^\d{4}-\d{2}-\d{2}$/.test(String(day.date)) ? String(day.date).slice(5) : "";
+    marks +=
+      '<text x="' + xAt(index).toFixed(1) + '" y="' + (height - 8) + '" text-anchor="middle" font-size="11" fill="var(--walnut)">' + label + "</text>";
+  });
+
+  const lines = [
+    ["visits", "var(--clay)", ""],
+    ["new_users", "var(--sage)", ' stroke-dasharray="6 4"'],
+    ["new_posts", "var(--walnut)", ' stroke-dasharray="2 3"'],
+  ];
+  const series = lines
+    .map(function (line) {
+      return (
+        '<polyline fill="none" stroke="' + line[1] + '" stroke-width="2"' + line[2] +
+        ' points="' + points(line[0]) + '" />'
+      );
+    })
+    .join("");
+
+  $("analyticsChart").innerHTML =
+    '<svg viewBox="0 0 ' + width + " " + height + '" role="img" aria-label="Activity per day for the last 30 days">' +
+    "<title>Visits, new users, and new published posts per day</title>" +
+    marks + series + "</svg>";
+}
+
+async function openAnalytics() {
+  $("menu").classList.remove("open");
+  if (!me || !me.is_admin) {
+    toast("Only an admin can see traffic numbers.");
+    return;
+  }
+  // Count this view before reading, so the table includes it.
+  await recordVisit("analytics");
+  const res = await api("GET", "/api/admin/analytics");
+  if (!res.ok) {
+    if (!res.loggedOut) toast(errorText(res.data));
+    return;
+  }
+  const rows = [
+    ["Visits", res.data.visits],
+    ["New users", res.data.new_users],
+    ["New published posts", res.data.new_posts],
+  ];
+  $("analyticsBody").innerHTML = rows
+    .map(function (row) {
+      const counts = row[1];
+      const max = Math.max(counts.total, counts.last_7_days, counts.last_30_days, 1);
+      function cell(value) {
+        const width = Math.round((value / max) * 100);
+        return (
+          "<td>" + value +
+          '<span class="abar-track"><span class="abar" style="width:' + width + '%"></span></span></td>'
+        );
+      }
+      return "<tr><th>" + row[0] + "</th>" + cell(counts.total) + cell(counts.last_7_days) + cell(counts.last_30_days) + "</tr>";
+    })
+    .join("");
+  drawTrafficChart(res.data.days || []);
+  $("analyticsNote").textContent = "The graph is one UTC day per point, including days with nothing to count. Drafts and hidden posts are not counted. The API counter is a separate demo and is not included.";
+  show("analytics");
+  setNav(false);
+}
+
 $("saveDraft").addEventListener("click", function () { save("draft"); });
 $("publishBtn").addEventListener("click", function () { save("published"); });
 $("previewBtn").addEventListener("click", preview);
+
+$("photoPick").addEventListener("click", function (event) {
+  event.stopPropagation();
+  $("photoInput").click();
+});
+$("photoDrop").addEventListener("click", function (event) {
+  if (event.target.closest("button")) return;
+  $("photoInput").click();
+});
+$("photoDrop").addEventListener("keydown", function (event) {
+  if (event.key !== "Enter" && event.key !== " ") return;
+  event.preventDefault();
+  $("photoInput").click();
+});
+$("photoInput").addEventListener("change", function () {
+  addFiles($("photoInput").files);
+  $("photoInput").value = "";
+});
+["dragenter", "dragover"].forEach(function (name) {
+  $("photoDrop").addEventListener(name, function (event) {
+    event.preventDefault();
+    $("photoDrop").classList.add("over");
+  });
+});
+$("photoDrop").addEventListener("dragleave", function () {
+  $("photoDrop").classList.remove("over");
+});
+$("photoDrop").addEventListener("drop", function (event) {
+  event.preventDefault();
+  $("photoDrop").classList.remove("over");
+  addFiles(event.dataTransfer.files);
+});
+document.addEventListener("dragover", function (event) {
+  if (event.dataTransfer && Array.prototype.indexOf.call(event.dataTransfer.types, "Files") >= 0) {
+    event.preventDefault();
+  }
+});
+document.addEventListener("drop", function (event) {
+  if (event.dataTransfer && Array.prototype.indexOf.call(event.dataTransfer.types, "Files") >= 0) {
+    event.preventDefault();
+  }
+});
+$("photoList").addEventListener("click", function (event) {
+  const up = event.target.closest("[data-up]");
+  if (up) {
+    movePhoto(Number(up.getAttribute("data-up")));
+    return;
+  }
+  const remove = event.target.closest("[data-remove]");
+  if (remove) removePhoto(Number(remove.getAttribute("data-remove")));
+});
 
 $("loginForm").addEventListener("submit", async function (event) {
   event.preventDefault();

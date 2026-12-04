@@ -6,5 +6,11 @@ email-validator==2.4.0
 # Postgres driver. Local runs and Docker Compose still use SQLite.
 # Render sets DATABASE_URL to a Postgres URL; database.py points it at psycopg.
 psycopg[binary]==3.3.9
+# FastAPI needs this to read a multipart file upload (craft photos).
+python-multipart==0.0.20
 httpx==0.28.1
 pytest==9.2.0
+# FastAPI 0.163 calls OpenTelemetry get_logger with positional arguments.
+# opentelemetry-api 1.46 made those keyword-only, and every request then
+# crashes. 1.44 matches the schema URL this FastAPI version was written for.
+opentelemetry-api==1.44.0

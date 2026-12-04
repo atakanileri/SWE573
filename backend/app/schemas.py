@@ -19,6 +19,47 @@ class CounterOut(BaseModel):
     count: int
 
 
+class VisitIn(BaseModel):
+    """A page name for one visit. The route only keeps a short known name."""
+
+    path: str = Field(default="page", max_length=40)
+
+
+class CountWindow(BaseModel):
+    """How many rows exist in all, in the last 7 days, and in the last 30."""
+
+    total: int
+    last_7_days: int
+    last_30_days: int
+
+
+class DayCount(BaseModel):
+    """One UTC calendar day on the traffic graph.
+
+    A day with no rows is still included, and its counts are zero, so the
+    line has a point for every day.
+    """
+
+    date: str
+    visits: int
+    new_users: int
+    new_posts: int
+
+
+class AnalyticsOut(BaseModel):
+    """Traffic numbers for the admin page.
+
+    `new_posts` counts crafts whose status is published. Drafts and hidden
+    posts are left out. Visits are rows in `visits`, not the demo counter.
+    `days` is the last 30 UTC dates, oldest first, including quiet days.
+    """
+
+    visits: CountWindow
+    new_users: CountWindow
+    new_posts: CountWindow
+    days: list[DayCount]
+
+
 class UserOut(BaseModel):
     id: int
     email: str
@@ -120,11 +161,32 @@ class CraftIn(BaseModel):
         return cleaned
 
 
+class CraftImageOut(BaseModel):
+    """One uploaded photo, without the bytes.
+
+    `url` is the path that serves the file. The list on a craft is in
+    display order, and the first item is the cover. `image_url` is a
+    separate field: an old link, used only when this list is empty.
+    """
+
+    id: int
+    position: int
+    content_type: str
+    url: str
+
+
+class ImageOrderIn(BaseModel):
+    """Every photo id of one craft, cover first."""
+
+    ids: list[int]
+
+
 class CraftOut(BaseModel):
     id: int
     title: str
     description: str
     image_url: str
+    images: list[CraftImageOut] = Field(default_factory=list)
     category: str
     tags: list[str]
     dimensions: str
@@ -153,7 +215,7 @@ class CraftOut(BaseModel):
     # Center of the circle. The page draws the disk from these and does not
     # drop a marker on them. Empty for a pin. For an area they are the same
     # stored center the author set, including for other people, because a
-    # circle has to have a center. See docs/adr/010-map.md.
+    # circle has to have a center. See docs/adr/014-map.md.
     circle_latitude: float | None = Field(
         description="Center of the area circle. Null for a pin."
     )
@@ -215,6 +277,58 @@ class ModeratedCraftOut(BaseModel):
     title: str
     status: str
     author_name: str
+
+
+class StoryIn(BaseModel):
+    """A visitor's own experience. Not the author's backstory field."""
+
+    body: str = Field(
+        min_length=1,
+        max_length=2000,
+        examples=["I wove a smaller kilim with the same madder red."],
+    )
+
+    @field_validator("body")
+    @classmethod
+    def story_not_blank(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("Write something first.")
+        return cleaned
+
+
+class CommentIn(BaseModel):
+    """An ordinary comment. Shorter than a story, and a separate list."""
+
+    body: str = Field(
+        min_length=1,
+        max_length=1000,
+        examples=["The colors in this one are very clear."],
+    )
+
+    @field_validator("body")
+    @classmethod
+    def comment_not_blank(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("Write something first.")
+        return cleaned
+
+
+class ContributionOut(BaseModel):
+    """One story or one comment.
+
+    The two lists use the same fields. They are still separate routes
+    and separate tables, so a story never shows up as a comment.
+    """
+
+    id: int
+    craft_id: int
+    body: str
+    author_name: str
+    # True when the logged-in user wrote this. The page uses it for Delete.
+    mine: bool
+    created_at: datetime
 
 
 class ProposalIn(BaseModel):

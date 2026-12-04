@@ -3,9 +3,9 @@
 Drafts are a status on the same table, not a second table. A draft is
 returned only to its author. The public feed, search, and the category and
 tag chips only see published posts. Publishing checks the fields the
-requirements treat as mandatory (including a location). The photo is a URL
-in this prototype, and it is optional: an empty URL means the page shows
-the grey placeholder from the mockup.
+requirements treat as mandatory (including a location and at least one
+uploaded photo). image_url is still accepted. It is only a display
+fallback for a post that has no row in craft_images.
 """
 
 from typing import Annotated
@@ -17,7 +17,8 @@ from sqlalchemy.orm import Session as DbSession
 
 from app.auth import get_current_user, is_admin
 from app.database import get_db
-from app.models import Craft, CraftLocation, Favorite, Report, User
+from app.images import image_outs
+from app.models import Craft, CraftComment, CraftImage, CraftLocation, CraftStory, Favorite, Report, User
 from app.schemas import CraftIn, CraftOut, FavoriteOut, ReportIn, ReportOut
 from app.vocabulary import KIND_CATEGORY, KIND_TAG, official_names
 
@@ -73,6 +74,7 @@ def to_out(craft: Craft, favorited: bool, owner: bool) -> CraftOut:
         title=craft.title,
         description=craft.description or "",
         image_url=craft.image_url or "",
+        images=image_outs(craft),
         category=craft.category or "",
         tags=list(craft.tags or []),
         dimensions=craft.dimensions or "",
@@ -122,11 +124,16 @@ def location_errors(body: CraftIn) -> list[str]:
     return errors
 
 
-def check_rules(body: CraftIn, db: DbSession) -> None:
+def check_rules(body: CraftIn, db: DbSession, craft_id: int | None = None) -> None:
     """Server-side checks. The form checks too, but the API is the real gate.
 
     A pending or rejected name is not official, so it cannot be saved on a
     post. The person proposes it first, and an admin approves it.
+
+    A published post needs at least one uploaded photo (FR-23). craft_id
+    is the row being updated. A brand-new publish has no photos yet,
+    because the files are uploaded after the row exists, so that create
+    is rejected until the page saves a draft, uploads, and publishes.
     """
     errors: list[str] = location_errors(body)
     categories = official_names(db, KIND_CATEGORY)
@@ -155,6 +162,11 @@ def check_rules(body: CraftIn, db: DbSession) -> None:
             errors.append("Backstory is required to publish.")
         if not body.location_text:
             errors.append("A location is required to publish.")
+        photo_count = 0
+        if craft_id is not None:
+            photo_count = db.query(CraftImage.id).filter(CraftImage.craft_id == craft_id).count()
+        if photo_count < 1:
+            errors.append("At least one photo is required to publish.")
     if errors:
         raise HTTPException(status_code=422, detail=errors)
 
@@ -368,7 +380,9 @@ def create_craft(
 
     `status=draft` saves an unfinished post. A draft only needs a title.
     `status=published` (the default) checks the required fields, including
-    a location. A new draft is visible only to the author.
+    a location and at least one photo already stored on this post. Upload
+    photos onto a draft, then publish. A new draft is visible only to
+    the author.
     """
     check_rules(body, db)
     craft = Craft(author_id=user.id, card_height=240)
@@ -410,7 +424,7 @@ def update_craft(
     if craft.author_id != user.id:
         raise HTTPException(status_code=403, detail="You can only change your own posts.")
     # Check before writing. A rejected publish must leave the draft as it was.
-    check_rules(body, db)
+    check_rules(body, db, craft.id)
     apply_fields(craft, body)
     save_location_detail(db, craft, body)
     db.commit()
@@ -424,7 +438,7 @@ def delete_craft(
     user: Annotated[User, Depends(get_current_user)],
     db: Annotated[DbSession, Depends(get_db)],
 ) -> Response:
-    """Delete one of your posts, and its favorites and reports.
+    """Delete one of your posts, and its photos, favorites, reports, stories and comments.
 
     Someone else's post is 403. Someone else's draft is 404. A hidden
     post is 404 unless the caller is an admin, and this route still will
@@ -444,6 +458,9 @@ def delete_craft(
     remove_location_detail(db, craft.id)
     db.query(Favorite).filter(Favorite.craft_id == craft.id).delete()
     db.query(Report).filter(Report.craft_id == craft.id).delete()
+    db.query(CraftImage).filter(CraftImage.craft_id == craft.id).delete()
+    db.query(CraftStory).filter(CraftStory.craft_id == craft.id).delete()
+    db.query(CraftComment).filter(CraftComment.craft_id == craft.id).delete()
     db.delete(craft)
     db.commit()
     return Response(status_code=204)

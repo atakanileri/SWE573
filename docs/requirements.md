@@ -69,6 +69,9 @@ Users need an account to see content on the site. This was decided in `stakehold
 | ID | Requirement | Priority |
 |---|---|---|
 | FR-19 | Users can like or favorite posts. | Could |
+| FR-24 | On a published post, logged-in users can add a story: their own experience with the same craft or a similar one. Stories are a flat list. They are not the author's backstory, and they have no replies. | Should |
+| FR-25 | On a published post, logged-in users can add a comment. Comments are a separate flat list from stories, with no replies. | Should |
+| FR-26 | The person who wrote a story or a comment can delete it. An admin can delete any story or comment. | Should |
 
 ### Reporting and moderation
 
@@ -105,7 +108,7 @@ Users need an account to see content on the site. This was decided in `stakehold
 
 These are still open. Decisions made for the MVP are in the changelog below.
 
-- What exactly should "traffic/analytics" include? Issue #17.
+- What exactly should "traffic/analytics" include? Decided for issue #17. See the changelog: visits, new users, and new published posts, each as a total plus the last 7 days and the last 30 days, and one count per UTC day for the graph.
 - Should the map show the exact location, or a rough area? Decided in December 2026, below. Issue #18.
 
 ## 7. Changelog since Milestone 1
@@ -117,11 +120,23 @@ Two questions from the Milestone 1 list are decided:
 - The stack is Python and FastAPI, a plain HTML page, SQLite on a local machine and in Docker Compose, and Postgres on the deployed site. Issues #5 and #6 are closed. The notes are `docs/adr/001-stack.md`, `docs/adr/002-database.md`, and `docs/adr/007-deploy.md`. Django was considered. The prototype stayed with FastAPI because the API and the `/docs` page were the point of the first version (ADR 001).
 - User-proposed tags and categories need an admin to approve them. The stakeholder notes said they "may" need approval. That is the rule now. Issue #15, `docs/adr/008-tag-approval.md`.
 
-FR-23 is still a Must. The running site stores an optional image URL and does not require a photo. That gap is recorded in the milestone report. It is not a change to the requirement.
+FR-23 is still a Must, and it is now implemented (issue #25, ADR 011). Publishing requires at least one uploaded photo. A draft may have none. A post holds at most seven, each jpeg, png, or webp and at most 2 MB. The bytes are in the `craft_images` table, not on the web server's disk. `image_url` remains an optional link and is only shown when the post has no upload. The requirement text above is unchanged.
 
 Report review (FR-20 and FR-21) did not change the wording here either. The implementation reuses `crafts.status` (`hidden`) and deletes a report row when it is resolved, because `create_all` will not add a column on the live database. That decision is ADR 009, merged in pull request #22.
 
-The map question from the list above is decided (issue #18, ADR 010):
+Stories and comments (FR-24, FR-25, FR-26) are issue #28. They are two new tables, `craft_stories` and `craft_comments`, because `create_all` creates a missing table and does not add a column. The author's backstory stays the required field on the craft (FR-06). A story is a logged-in user's own experience with the same or a similar craft, and the post's author can add one too. Comments are a second list. Neither list has replies. ADR 012 records that. Photos are ADR 011.
 
-- FR-07 is unchanged. A post still cannot be published without a place name (`location_text`). A pin or an area is optional. The server still rejects a publish when that name is empty.
+The map question from the list above is decided (issue #18, ADR 014):
+
+- FR-07 is unchanged. A post still cannot be published without a place name (`location_text`). A pin or an area is optional. The server still rejects a publish when that name is empty. Publishing also needs at least one photo (FR-23).
 - FR-15 is implemented. The craft form and the post page show a Leaflet map with OpenStreetMap tiles. The author chooses an exact pin or an area of 1 to 50 km. Other people see the pin, or only the circle when the author chose an area. The home page stays a card grid. The choice is a row in a new `craft_locations` table. `create_all` creates that table. It would not have added a column to `crafts` on the database that is already running.
+
+### FR-22 status
+
+Implemented. An admin opens **Traffic** in the account menu and sees three numbers: visits, new users, and new published posts. Each number is a total, the last 7 days, and the last 30 days. The same page draws those three counts per UTC day for the last 30 dates, including days that are zero.
+
+A visit is one row in the new `visits` table: a short page name and a timestamp. No IP address and no user id are stored. `POST /api/visits` writes that row and does not need a login, because the landing page counts too. `create_all` creates the table on the database that is already running. The old demo counter is a different table and is not these numbers.
+
+A new user is a row in `users`, by `created_at`. A new post is a `crafts` row whose status is `published`, also by `created_at`. Drafts and hidden posts are left out. There is no `published_at` column, because `create_all` would not add one.
+
+`GET /api/admin/analytics` is the only read. The response includes `days`: thirty objects, one per UTC date, oldest first. A missing token is 401. Anyone who is not an admin gets 403, and the menu item stays hidden for them. The graph is an inline SVG in `frontend/app.js`, not a chart library. The note is `docs/adr/010-analytics.md`.

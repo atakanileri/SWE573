@@ -8,7 +8,7 @@ This repo is the assignment for the class with the code SWE573 (Software Develop
 
 The site is a working version of the Indigenous Crafts & Arts website. People log in, browse a masonry feed of crafts, open a post, publish a new one, or save a draft and publish it later. They can propose a tag or category, and the demo account can approve it. There is a FastAPI backend, a database (SQLite on your machine, Postgres on the deployed site), and a plain HTML page that calls the API.
 
-Some requirements are still missing: traffic numbers, real email verification, and photo upload. The form and the post page show a real map (Leaflet, OpenStreetMap). The author can set an exact pin or an area of 1 to 50 km. Other people see the pin, or only the circle. The home page is still the card grid. People can report a published post, and the demo account can dismiss the report or hide the post. `docs/prototype-guide.md` explains what is here and what is not, and `docs/adr/` is where I wrote down why I picked this stack.
+Some requirements are still missing: real email verification. The demo admin can open **Traffic** for visit, new-user, and new-post counts. The form and the post page show a real map (Leaflet, OpenStreetMap). The author can set an exact pin or an area of 1 to 50 km. Other people see the pin, or only the circle. The home page is still the card grid. Publishing needs at least one photo. People can report a published post, and the demo account can dismiss the report or hide the post. A published post also has stories and comments. `docs/prototype-guide.md` explains what is here and what is not, and `docs/adr/` is where I wrote down why I picked this stack.
 
 The public site is deployed on Render, at the address above. Local Docker Compose still uses SQLite. Why the deployed database is Postgres is in `docs/adr/007-deploy.md`.
 
@@ -95,10 +95,10 @@ Log in as `atakan@example.com` / `password`.
 
 1. Click **+ New Craft**, type a title, leave the other fields empty, and click **Save as Draft**.
 2. Open **My drafts** in the header, or under your name. The post is there. **Browse** and **Search** do not show it. A second account does not see it either.
-3. Open the draft and click **Edit**. Fill in the required fields (description, category, at least one tag, dimensions, colors, tools, backstory, and location) and click **Publish**.
-4. It leaves **My drafts** and shows up at the top of the feed.
+3. Open the draft and click **Edit**. Fill in the required fields (description, category, at least one tag, dimensions, colors, tools, backstory, location, and at least one photo) and click **Publish**.
+4. It leaves **My drafts** and shows up at the top of the feed. The first photo is the cover on the card. The post shows the rest. Hover a photo to magnify it.
 
-Publishing with one of those fields still empty is rejected, and the draft stays private. The photo link stays optional.
+Publishing with one of those fields still empty is rejected, and the draft stays private. A draft can be saved with no photo. A photo link is optional and is only shown when the post has no uploaded photo.
 
 ## Try a report
 
@@ -108,17 +108,36 @@ Publishing with one of those fields still empty is rejected, and the draft stays
 
 The same calls are under **admin** in `/docs`. The routes are `POST /api/crafts/{id}/reports`, `GET /api/reports`, `GET /api/admin/reports`, `POST /api/admin/reports/{id}/dismiss`, `POST /api/admin/reports/{id}/hide`, `GET /api/admin/hidden`, `POST /api/admin/crafts/{id}/restore`, and `DELETE /api/admin/crafts/{id}`. Those routes arrived in pull request #22. The public site may take a moment to pick up the new deploy.
 
+## Try a story and a comment
+
+Log in, open a published post (not a draft). Under the post there are two lists, **Stories** and **Comments**. Newest first.
+
+1. Write a story about your own experience with that craft, or a similar one, and click **Add story**. Your name and the date show on it. The **Backstory** above does not change.
+2. Write a shorter note and click **Add comment**. It stays in the comments list. It is not nested under the story.
+3. **Delete** removes your own entry. It does not remove someone else's, unless you are logged in as the admin (`atakan@example.com`).
+4. A blank box is refused. A draft has neither list.
+
+The same calls are under **stories and comments** in `/docs`: `GET` and `POST /api/crafts/{id}/stories`, `DELETE /api/crafts/{id}/stories/{story_id}`, and the matching `/comments` routes.
+
 In Swagger at `/docs`, the same steps are the craft routes. Click **Authorize** and paste the token from `POST /api/auth/login` (Swagger adds the word Bearer). Then:
 
 - `POST /api/crafts` with `"status": "draft"` and a title. The other fields can be empty strings.
 - `GET /api/crafts?mine=true&status=draft` lists that draft. `GET /api/crafts?q=` with the same title does not.
 - `PUT /api/crafts/{id}` with `"status": "published"` and the full body publishes it. A body that is still missing a required field is a 422, and the draft is unchanged.
 
+## Try the traffic page
+
+Log in as `atakan@example.com` / `password`. Open the account menu and click **Traffic**.
+
+The table shows visits, new users, and new published posts. Each row has a total, the last 7 days, and the last 30 days. Above the table, three lines show the same counts for each of the last 30 UTC days, including days that are zero. Opening Browse, a post, or this page writes one visit. A second account does not see **Traffic**. Calling `GET /api/admin/analytics` without the admin token is 401 with no token and 403 for a normal account.
+
+In Swagger at `/docs`, the same routes are under **analytics**: `POST /api/visits` (no login) and `GET /api/admin/analytics` (Authorize with the admin token). The counter routes are a separate demo. They are not these numbers.
+
 ## Where to read next
 
 - `docs/prototype-guide.md` — folder layout, every endpoint, and how a click gets to the database
 - `docs/design.md` — components and the data model for this milestone. The diagrams are linked from that file
-- `docs/adr/` — short decision notes (stack, database, auth, frontend, API, Docker, deploy, tag approval)
+- `docs/adr/` — short decision notes (stack, database, auth, frontend, API, Docker, deploy, tag approval, reports, analytics)
 - `docs/requirements.md`, `docs/userstories.md`, `docs/stakeholders.md` — the course documents this site is aiming at
 - `docs/test-plan.md` and `docs/test-results.txt` — how the tests are run, and the last verbose pytest output
 - `docs/api-examples.md` — three real request/response examples

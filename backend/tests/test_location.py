@@ -8,7 +8,7 @@ are still returned as a pin.
 
 from sqlalchemy import inspect
 
-from tests.test_api import auth, craft_payload, login, register
+from tests.test_api import auth, craft_payload, create_published, login, register
 
 import app.database as database
 
@@ -47,12 +47,8 @@ def test_openapi_describes_pin_and_area(client):
 
 def test_a_pin_stores_the_point_and_no_radius(client):
     token = login(client)
-    created = client.post(
-        "/api/crafts",
-        json=craft_payload(location_mode="pin", radius_km=None),
-        headers=auth(token),
-    )
-    assert created.status_code == 201, created.text
+    # A publish needs a photo, so this saves a draft, uploads one, then publishes.
+    created = create_published(client, token, location_mode="pin", radius_km=None)
     body = created.json()
     assert body["location_mode"] == "pin"
     assert body["latitude"] == 36.8
@@ -122,12 +118,9 @@ def test_an_area_needs_a_center_and_a_radius_from_1_to_50(client):
         assert "radius" in response.text.lower()
 
     for good in (1, 10, 50):
-        response = client.post(
-            "/api/crafts",
-            json=craft_payload(title=f"Area {good}", location_mode="area", radius_km=good),
-            headers=auth(token),
+        response = create_published(
+            client, token, title=f"Area {good}", location_mode="area", radius_km=good
         )
-        assert response.status_code == 201, response.text
         assert response.json()["radius_km"] == good
         assert response.json()["location_mode"] == "area"
 
@@ -144,17 +137,15 @@ def test_publish_still_requires_a_place_name(client):
     assert any("location" in msg.lower() for msg in missing.json()["detail"])
 
     # The place name alone is still enough. The map point is optional.
-    named = client.post(
-        "/api/crafts",
-        json=craft_payload(
-            title="Named only",
-            location_text="Toros, Mersin",
-            latitude=None,
-            longitude=None,
-        ),
-        headers=auth(token),
+    # The photo is not: publish goes through a draft and one upload.
+    named = create_published(
+        client,
+        token,
+        title="Named only",
+        location_text="Toros, Mersin",
+        latitude=None,
+        longitude=None,
     )
-    assert named.status_code == 201, named.text
     body = named.json()
     assert body["location_text"] == "Toros, Mersin"
     assert body["location_mode"] is None
@@ -166,12 +157,7 @@ def test_other_people_see_a_pin_but_not_the_exact_point_of_an_area(client):
     author, _user = register(client, "mapper@example.com", name="Mapper")
     other, _other = register(client, "reader@example.com", name="Reader")
 
-    pin = client.post(
-        "/api/crafts",
-        json=craft_payload(title="Exact kilim", location_mode="pin"),
-        headers=auth(author),
-    )
-    assert pin.status_code == 201, pin.text
+    pin = create_published(client, author, title="Exact kilim", location_mode="pin")
     pin_id = pin.json()["id"]
     seen_pin = client.get(f"/api/crafts/{pin_id}", headers=auth(other)).json()
     assert seen_pin["location_mode"] == "pin"
@@ -179,12 +165,9 @@ def test_other_people_see_a_pin_but_not_the_exact_point_of_an_area(client):
     assert seen_pin["longitude"] == 34.0
     assert seen_pin["owner"] is False
 
-    area = client.post(
-        "/api/crafts",
-        json=craft_payload(title="Somewhere in the Toros", location_mode="area", radius_km=12),
-        headers=auth(author),
+    area = create_published(
+        client, author, title="Somewhere in the Toros", location_mode="area", radius_km=12
     )
-    assert area.status_code == 201, area.text
     area_id = area.json()["id"]
     # The author still has the center, so the form can open it again.
     mine = client.get(f"/api/crafts/{area_id}", headers=auth(author)).json()
@@ -233,10 +216,8 @@ def test_older_posts_with_coordinates_stay_pins(client):
 def test_switching_an_area_to_a_pin_shows_the_point_again(client):
     author, _user = register(client, "switcher@example.com", name="Switcher")
     other, _other = register(client, "watcher@example.com", name="Watcher")
-    created = client.post(
-        "/api/crafts",
-        json=craft_payload(title="Movable", location_mode="area", radius_km=8),
-        headers=auth(author),
+    created = create_published(
+        client, author, title="Movable", location_mode="area", radius_km=8
     )
     craft_id = created.json()["id"]
     updated = client.put(
@@ -255,10 +236,8 @@ def test_switching_an_area_to_a_pin_shows_the_point_again(client):
 
 def test_deleting_a_craft_also_deletes_its_location_row(client):
     author, _user = register(client, "remover@example.com", name="Remover")
-    created = client.post(
-        "/api/crafts",
-        json=craft_payload(title="Gone soon", location_mode="area", radius_km=5),
-        headers=auth(author),
+    created = create_published(
+        client, author, title="Gone soon", location_mode="area", radius_km=5
     )
     craft_id = created.json()["id"]
     deleted = client.delete(f"/api/crafts/{craft_id}", headers=auth(author))
@@ -267,11 +246,7 @@ def test_deleting_a_craft_also_deletes_its_location_row(client):
 
     # The admin path deletes any post, including one that has a location row.
     admin = login(client)
-    again = client.post(
-        "/api/crafts",
-        json=craft_payload(title="Admin deletes this", location_mode="pin"),
-        headers=auth(author),
-    )
+    again = create_published(client, author, title="Admin deletes this", location_mode="pin")
     craft_id = again.json()["id"]
     removed = client.delete(f"/api/admin/crafts/{craft_id}", headers=auth(admin))
     assert removed.status_code == 204, removed.text

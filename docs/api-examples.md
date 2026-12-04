@@ -245,6 +245,6 @@ Someone else reading it gets:
 }
 ```
 
-`latitude` and `longitude` are the exact pin, and they are empty here. The page draws the circle from the circle fields and does not drop a marker. The center is still in those circle fields, because a circle has to have one. That limit is ADR 010.
+`latitude` and `longitude` are the exact pin, and they are empty here. The page draws the circle from the circle fields and does not drop a marker. The center is still in those circle fields, because a circle has to have one. That limit is ADR 014.
 
 A radius of 0 or 51 is a 422. So is a pin that includes a radius, and an area with no center. An empty `location_text` on a publish is still a 422 even when the pin is set.

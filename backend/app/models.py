@@ -1,6 +1,7 @@
 """Tables for the prototype.
 
 One row in `counter` is the little proof-the-API-works number.
+It is not site traffic. A page view is a row in `visits`.
 Craft posts, users, sessions, favorites and reports are the rest.
 Categories and tags live in `vocabulary`. Who is an admin lives in
 `admins`, not as a column on the user. See docs/adr/008-tag-approval.md.
@@ -8,7 +9,7 @@ Categories and tags live in `vocabulary`. Who is an admin lives in
 
 from datetime import datetime
 
-from sqlalchemy import DateTime, Float, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy import DateTime, Float, ForeignKey, Integer, LargeBinary, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.types import JSON
 
@@ -80,12 +81,36 @@ class Craft(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
     author: Mapped[User] = relationship(back_populates="crafts")
+    images: Mapped[list["CraftImage"]] = relationship(back_populates="craft")
     # Pin or area for the map. Missing on posts saved before that table
     # existed; those still have latitude and longitude on this row.
-    # See docs/adr/010-map.md.
+    # See docs/adr/014-map.md.
     location_detail: Mapped["CraftLocation | None"] = relationship(
         back_populates="craft", uselist=False
     )
+
+
+class CraftImage(Base):
+    """One uploaded photo.
+
+    The bytes are in this table (BYTEA on Postgres, a BLOB on SQLite), not
+    on the web server's disk. Render wipes that disk on redeploy, and
+    create_all will create a new table but will not add a column to
+    `crafts`, which is already there. position 0 is the cover. The old
+    `crafts.image_url` column stays for posts that only have a link.
+    See docs/adr/011-craft-images.md.
+    """
+
+    __tablename__ = "craft_images"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    craft_id: Mapped[int] = mapped_column(ForeignKey("crafts.id"), index=True)
+    position: Mapped[int] = mapped_column(Integer, default=0)
+    content_type: Mapped[str] = mapped_column(String(40))
+    data: Mapped[bytes] = mapped_column(LargeBinary)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+    craft: Mapped[Craft] = relationship(back_populates="images")
 
 
 class CraftLocation(Base):
@@ -95,7 +120,7 @@ class CraftLocation(Base):
     add a column to it, so the pin-or-area choice is this table instead.
     The center stays in crafts.latitude and crafts.longitude, which were
     already columns. mode is "pin" or "area". radius_km is only set for
-    an area, and it is kilometers.
+    an area, and it is kilometers. See docs/adr/014-map.md.
     """
 
     __tablename__ = "craft_locations"
@@ -145,6 +170,48 @@ class Report(Base):
     craft: Mapped[Craft] = relationship()
 
 
+class CraftStory(Base):
+    """One person's experience with this craft, or a similar one.
+
+    This is not the author's backstory. That text stays on
+    crafts.backstory and is required to publish. There is no parent id,
+    so the list is flat: a story is not a reply to another story.
+    A new table, so create_all adds it on the database that is already
+    running. A column on crafts would not be added.
+    """
+
+    __tablename__ = "craft_stories"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    craft_id: Mapped[int] = mapped_column(ForeignKey("crafts.id"), index=True)
+    author_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    body: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+    author: Mapped[User] = relationship()
+    craft: Mapped[Craft] = relationship()
+
+
+class CraftComment(Base):
+    """An ordinary comment on a published post.
+
+    A different table from craft_stories so the two lists cannot get
+    mixed. No parent id, so comments are flat too. Not a reply to a
+    story, and not the backstory.
+    """
+
+    __tablename__ = "craft_comments"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    craft_id: Mapped[int] = mapped_column(ForeignKey("crafts.id"), index=True)
+    author_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    body: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+    author: Mapped[User] = relationship()
+    craft: Mapped[Craft] = relationship()
+
+
 class Vocabulary(Base):
     """One category or tag.
 
@@ -189,9 +256,30 @@ class Admin(Base):
 
 
 class Counter(Base):
-    """Single-row table. id is always 1."""
+    """Single-row table. id is always 1.
+
+    This is the old demo button that proves a request hit the database.
+    It is not site traffic. Visits live in `visits`.
+    """
 
     __tablename__ = "counter"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     value: Mapped[int] = mapped_column(Integer, default=0)
+
+
+class Visit(Base):
+    """One page view.
+
+    A new table, so create_all adds it on the database that is already
+    running. The row is a short page name and a time. There is no IP
+    address and no user id. The counter table is not used for this.
+    """
+
+    __tablename__ = "visits"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    # One of a few names such as "browse" or "landing". Not a full URL,
+    # so a search query is not stored.
+    path: Mapped[str] = mapped_column(String(40), default="page")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
