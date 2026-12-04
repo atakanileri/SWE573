@@ -18,7 +18,7 @@ from sqlalchemy.orm import Session as DbSession
 from app.auth import get_current_user, is_admin
 from app.database import get_db
 from app.images import image_outs
-from app.models import Craft, CraftImage, Favorite, Report, User
+from app.models import Craft, CraftComment, CraftImage, CraftStory, Favorite, Report, User
 from app.schemas import CraftIn, CraftOut, FavoriteOut, ReportIn, ReportOut
 from app.vocabulary import KIND_CATEGORY, KIND_TAG, official_names
 
@@ -335,7 +335,7 @@ def delete_craft(
     user: Annotated[User, Depends(get_current_user)],
     db: Annotated[DbSession, Depends(get_db)],
 ) -> Response:
-    """Delete one of your posts, and its photos, favorites and reports.
+    """Delete one of your posts, and its photos, favorites, reports, stories and comments.
 
     Someone else's post is 403. Someone else's draft is 404. A hidden
     post is 404 unless the caller is an admin, and this route still will
@@ -355,6 +355,8 @@ def delete_craft(
     db.query(Favorite).filter(Favorite.craft_id == craft.id).delete()
     db.query(Report).filter(Report.craft_id == craft.id).delete()
     db.query(CraftImage).filter(CraftImage.craft_id == craft.id).delete()
+    db.query(CraftStory).filter(CraftStory.craft_id == craft.id).delete()
+    db.query(CraftComment).filter(CraftComment.craft_id == craft.id).delete()
     db.delete(craft)
     db.commit()
     return Response(status_code=204)

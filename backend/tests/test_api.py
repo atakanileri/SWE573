@@ -121,6 +121,10 @@ def test_docs_list_the_routes(client):
         "/api/crafts/{craft_id}/images/order",
         "/api/crafts/{craft_id}/favorite",
         "/api/crafts/{craft_id}/reports",
+        "/api/crafts/{craft_id}/stories",
+        "/api/crafts/{craft_id}/stories/{story_id}",
+        "/api/crafts/{craft_id}/comments",
+        "/api/crafts/{craft_id}/comments/{comment_id}",
         "/api/reports",
         "/api/admin/reports",
         "/api/admin/reports/{report_id}/dismiss",
@@ -141,6 +145,11 @@ def test_docs_list_the_routes(client):
     assert "post" in paths["/api/visits"]
     assert "get" in paths["/api/admin/analytics"]
     schemas = spec.json()["components"]["schemas"]
+    assert "StoryIn" in schemas
+    assert "CommentIn" in schemas
+    assert "ContributionOut" in schemas
+    assert schemas["StoryIn"]["properties"]["body"]["maxLength"] == 2000
+    assert schemas["CommentIn"]["properties"]["body"]["maxLength"] == 1000
     assert set(schemas["AnalyticsOut"]["properties"]) == {
         "visits",
         "new_users",

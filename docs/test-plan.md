@@ -42,6 +42,8 @@ The tests do not start Postgres. `test_render_postgres_url_names_the_driver` onl
 
 `backend/tests/test_reports.py` is the report queue. A person can report a published post once. A second report on the same post is 409. An admin can list open reports and dismiss one. An admin can hide the post, restore it, and delete it. Someone who is not an admin gets 403 on the admin routes, and a missing token gets 401.
 
+`backend/tests/test_stories_comments.py` is stories and comments on a published post (issue #28). A logged-in user, including the author, can add either. The list is newest first and shows the author name and the date. The writer can delete their own. Someone else gets 403. An admin can delete any. A missing token is 401. Empty or blank text is 422. A draft is 400. The craft's backstory is unchanged. Deleting the post removes both lists.
+
 `backend/tests/test_tag_approval.py` is the vocabulary story: picking from the official list, the demo account is the admin, a proposal stays pending, a non-admin gets 403, reject, an admin adds a name directly, bad or duplicate names, proposals are private unless you are the admin, and startup still fills the lists and the admin row when users already exist.
 
 `backend/tests/test_settings.py` is the environment: SQLite URLs stay as they are, a Postgres URL gets the driver name, a missing `DATABASE_URL` means the SQLite file, and `DEMO_EMAIL` / `DEMO_PASSWORD` can replace the test login on a fresh database.

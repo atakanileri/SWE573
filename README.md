@@ -108,6 +108,17 @@ Publishing with one of those fields still empty is rejected, and the draft stays
 
 The same calls are under **admin** in `/docs`. The routes are `POST /api/crafts/{id}/reports`, `GET /api/reports`, `GET /api/admin/reports`, `POST /api/admin/reports/{id}/dismiss`, `POST /api/admin/reports/{id}/hide`, `GET /api/admin/hidden`, `POST /api/admin/crafts/{id}/restore`, and `DELETE /api/admin/crafts/{id}`. Those routes arrived in pull request #22. The public site may take a moment to pick up the new deploy.
 
+## Try a story and a comment
+
+Log in, open a published post (not a draft). Under the post there are two lists, **Stories** and **Comments**. Newest first.
+
+1. Write a story about your own experience with that craft, or a similar one, and click **Add story**. Your name and the date show on it. The **Backstory** above does not change.
+2. Write a shorter note and click **Add comment**. It stays in the comments list. It is not nested under the story.
+3. **Delete** removes your own entry. It does not remove someone else's, unless you are logged in as the admin (`atakan@example.com`).
+4. A blank box is refused. A draft has neither list.
+
+The same calls are under **stories and comments** in `/docs`: `GET` and `POST /api/crafts/{id}/stories`, `DELETE /api/crafts/{id}/stories/{story_id}`, and the matching `/comments` routes.
+
 In Swagger at `/docs`, the same steps are the craft routes. Click **Authorize** and paste the token from `POST /api/auth/login` (Swagger adds the word Bearer). Then:
 
 - `POST /api/crafts` with `"status": "draft"` and a title. The other fields can be empty strings.

@@ -881,6 +881,34 @@ main.form h2 {
   .det .ph, .gallery { width: 100%; }
 }
 
+/* Stories and comments. Own block under the post, in the museum colours. */
+.talk {
+  display: flex;
+  gap: 28px;
+  padding: 4px 22px 24px;
+  border-top: 1px solid var(--line);
+}
+.talk-col { flex: 1; min-width: 0; }
+.talk h2 {
+  margin: 14px 0 4px;
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: 26px;
+  font-weight: 600;
+  font-style: italic;
+  color: var(--ink);
+}
+.talk .hint { margin: 0 0 10px; }
+.talk textarea { margin-bottom: 8px; }
+.talk-list { list-style: none; margin: 0 0 12px; padding: 0; }
+.talk-item { border-top: 1px solid var(--line); padding: 8px 0; }
+.talk-item p { margin: 0 0 4px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: break-word; }
+.talk-meta { color: var(--walnut); font-size: 12px; }
+.talk-empty { padding: 4px 0 8px; list-style: none; color: #8c7b68; font-size: 13px; }
+
+@media (max-width: 700px) {
+  .talk { flex-direction: column; gap: 4px; padding: 4px 14px 18px; }
+}
+
 @media (max-width: 640px) {
   header { padding: 22px 16px 12px; }
   header, nav, .logo, .um, main, main.form, .grid, .top, .chart {

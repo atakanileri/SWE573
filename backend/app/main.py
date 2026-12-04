@@ -15,7 +15,17 @@ from fastapi.staticfiles import StaticFiles
 
 from app import database
 from app.models import Counter
-from app.routers import analytics, auth_routes, counter, crafts, health, images, moderation, proposals
+from app.routers import (
+    analytics,
+    auth_routes,
+    contributions,
+    counter,
+    crafts,
+    health,
+    images,
+    moderation,
+    proposals,
+)
 from app.seed import demo_email, ensure_demo_admin, seed
 from app.vocabulary import ensure_official_vocabulary
 
@@ -65,6 +75,11 @@ app = FastAPI(
         "for an older post that has no upload. "
         "A published post can be reported. An admin lists those reports and "
         "can dismiss one, or hide the post and later restore or delete it. "
+        "On a published post, any logged-in user can add a story (their own "
+        "experience with the same or a similar craft) or a comment. Those "
+        "are two flat lists, newest first. They are not the author's "
+        "backstory, and they have no replies. The person who wrote an entry "
+        "can delete it. An admin can delete any. "
         "An admin can also read traffic numbers: visits, new users, and new "
         "published posts (total, last 7 days, last 30 days, and one count "
         "per UTC day for the graph). "
@@ -82,6 +97,7 @@ app.include_router(counter.router)
 app.include_router(auth_routes.router)
 app.include_router(crafts.router)
 app.include_router(images.router)
+app.include_router(contributions.router)
 app.include_router(proposals.router)
 app.include_router(moderation.router)
 app.include_router(analytics.router)

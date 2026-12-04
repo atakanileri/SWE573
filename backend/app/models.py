@@ -145,6 +145,48 @@ class Report(Base):
     craft: Mapped[Craft] = relationship()
 
 
+class CraftStory(Base):
+    """One person's experience with this craft, or a similar one.
+
+    This is not the author's backstory. That text stays on
+    crafts.backstory and is required to publish. There is no parent id,
+    so the list is flat: a story is not a reply to another story.
+    A new table, so create_all adds it on the database that is already
+    running. A column on crafts would not be added.
+    """
+
+    __tablename__ = "craft_stories"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    craft_id: Mapped[int] = mapped_column(ForeignKey("crafts.id"), index=True)
+    author_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    body: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+    author: Mapped[User] = relationship()
+    craft: Mapped[Craft] = relationship()
+
+
+class CraftComment(Base):
+    """An ordinary comment on a published post.
+
+    A different table from craft_stories so the two lists cannot get
+    mixed. No parent id, so comments are flat too. Not a reply to a
+    story, and not the backstory.
+    """
+
+    __tablename__ = "craft_comments"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    craft_id: Mapped[int] = mapped_column(ForeignKey("crafts.id"), index=True)
+    author_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    body: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+    author: Mapped[User] = relationship()
+    craft: Mapped[Craft] = relationship()
+
+
 class Vocabulary(Base):
     """One category or tag.
 

@@ -18,7 +18,7 @@ from sqlalchemy.orm import Session as DbSession
 
 from app.auth import get_current_user, is_admin
 from app.database import get_db
-from app.models import Craft, CraftImage, Favorite, Report, User
+from app.models import Craft, CraftComment, CraftImage, CraftStory, Favorite, Report, User
 from app.schemas import AdminReportOut, ModeratedCraftOut
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
@@ -179,7 +179,7 @@ def delete_any_craft(
     user: Annotated[User, Depends(get_current_user)],
     db: Annotated[DbSession, Depends(get_db)],
 ) -> Response:
-    """Delete any post, and its photos, favorites and reports.
+    """Delete any post, and its photos, favorites, reports, stories and comments.
 
     This is the admin path. It works on a published post, a draft, or a
     hidden post. The author's own delete stays on DELETE /api/crafts/{id}
@@ -193,6 +193,8 @@ def delete_any_craft(
     db.query(Favorite).filter(Favorite.craft_id == craft.id).delete()
     db.query(Report).filter(Report.craft_id == craft.id).delete()
     db.query(CraftImage).filter(CraftImage.craft_id == craft.id).delete()
+    db.query(CraftStory).filter(CraftStory.craft_id == craft.id).delete()
+    db.query(CraftComment).filter(CraftComment.craft_id == craft.id).delete()
     db.delete(craft)
     db.commit()
     return Response(status_code=204)
