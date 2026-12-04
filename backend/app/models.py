@@ -60,6 +60,10 @@ class Craft(Base):
     image_url: Mapped[str] = mapped_column(String(500), default="")
     category: Mapped[str] = mapped_column(String(80), default="")
     tags: Mapped[list] = mapped_column(JSON, default=list)
+    # Free-text size from before the structured fields. New posts still
+    # write a short line here ("120 × 180 cm") so search keeps working.
+    # The numbers themselves are on craft_details. See
+    # docs/adr/010-craft-details.md.
     dimensions: Mapped[str] = mapped_column(String(120), default="")
     colors: Mapped[str] = mapped_column(String(200), default="")
     tools: Mapped[str] = mapped_column(String(300), default="")
@@ -80,6 +84,44 @@ class Craft(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
     author: Mapped[User] = relationship(back_populates="crafts")
+    # The delete routes remove this row themselves, the same way they
+    # remove favorites and reports. The foreign key also cascades when
+    # the database is enforcing foreign keys.
+    detail: Mapped["CraftDetail | None"] = relationship(
+        back_populates="craft",
+        uselist=False,
+    )
+
+
+class CraftDetail(Base):
+    """Size, pattern, and an optional video for one craft.
+
+    One row per craft. A new table, so create_all adds it on the database
+    that is already deployed. A new column on crafts would not be added.
+    Posts saved before this table have no row. Their size is still the
+    old dimensions text. See docs/adr/010-craft-details.md.
+    """
+
+    __tablename__ = "craft_details"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    craft_id: Mapped[int] = mapped_column(
+        ForeignKey("crafts.id", ondelete="CASCADE"),
+        unique=True,
+        index=True,
+    )
+    height: Mapped[float | None] = mapped_column(Float, nullable=True)
+    width: Mapped[float | None] = mapped_column(Float, nullable=True)
+    # Empty for a flat piece such as a kilim or a rug.
+    depth: Mapped[float | None] = mapped_column(Float, nullable=True)
+    # Set for a round piece. It can stand in for height and width.
+    diameter: Mapped[float | None] = mapped_column(Float, nullable=True)
+    # "", or one of cm, mm, m, inch.
+    unit: Mapped[str] = mapped_column(String(16), default="")
+    pattern: Mapped[str] = mapped_column(Text, default="")
+    youtube_url: Mapped[str] = mapped_column(String(500), default="")
+
+    craft: Mapped[Craft] = relationship(back_populates="detail")
 
 
 class Favorite(Base):
