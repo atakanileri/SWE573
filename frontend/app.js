@@ -16,6 +16,16 @@ let selectedCategory = "";
 let selectedTags = [];
 let current = null;
 let searchTimer = null;
+// Photos the form is holding. id is set once the file is in the database.
+// file is set for a photo that is still only in the browser. src is a blob
+// URL (or empty if a saved photo could not be fetched). The first item is
+// the cover. Removed saved ids wait here until the next save.
+let formPhotos = [];
+let removedPhotoIds = [];
+let photoKey = 1;
+let editingStatus = null;
+const MAX_PHOTOS = 7;
+const MAX_PHOTO_BYTES = 2 * 1024 * 1024;
 
 function $(id) {
   return document.getElementById(id);
@@ -84,6 +94,54 @@ async function api(method, path, body) {
     result.loggedOut = true;
   }
   return result;
+}
+
+// api() always sends JSON. A file needs multipart, and setting Content-Type
+// ourselves would drop the boundary the browser has to add.
+async function apiUpload(path, formData) {
+  const opts = { method: "POST", headers: {}, body: formData };
+  if (token) opts.headers.Authorization = "Bearer " + token;
+  let response;
+  try {
+    response = await fetch(path, opts);
+  } catch (err) {
+    return { ok: false, status: 0, data: { detail: "Could not reach the API." } };
+  }
+  let data = null;
+  const text = await response.text();
+  if (text) {
+    try {
+      data = JSON.parse(text);
+    } catch (err) {
+      data = { detail: text };
+    }
+  }
+  const result = { ok: response.ok, status: response.status, data: data };
+  if (response.status === 401 && token) {
+    clearSession();
+    showLanding("Your session ended. Please log in again.");
+    result.loggedOut = true;
+  }
+  return result;
+}
+
+function httpImage(url) {
+  if (url && /^https?:\/\//i.test(url)) return url;
+  return "";
+}
+
+async function fetchBlobUrl(path) {
+  // An img tag cannot send the bearer token, so the page fetches the bytes
+  // and shows a blob URL. The image route still requires a login.
+  try {
+    const response = await fetch(path, {
+      headers: token ? { Authorization: "Bearer " + token } : {},
+    });
+    if (!response.ok) return "";
+    return URL.createObjectURL(await response.blob());
+  } catch (err) {
+    return "";
+  }
 }
 
 function clearSession() {
@@ -220,16 +278,47 @@ async function loadCrafts() {
     return;
   }
   crafts = res.data;
-  renderGrid();
+  await renderGrid();
+}
+
+async function ensureCover(craft) {
+  if (craft.coverReady) return;
+  const images = (craft.images || []).slice().sort(function (a, b) {
+    return a.position - b.position;
+  });
+  if (images.length) craft.coverSrc = await fetchBlobUrl(images[0].url);
+  else craft.coverSrc = httpImage(craft.image_url);
+  craft.coverReady = true;
+}
+
+async function ensureGallery(craft) {
+  if (craft._srcs) return;
+  const images = (craft.images || []).slice().sort(function (a, b) {
+    return a.position - b.position;
+  });
+  if (!images.length) {
+    const link = httpImage(craft.image_url);
+    craft._srcs = link ? [link] : [];
+    craft.coverSrc = link;
+    craft.coverReady = true;
+    return;
+  }
+  const srcs = [];
+  for (let i = 0; i < images.length; i++) {
+    const src = await fetchBlobUrl(images[i].url);
+    if (src) srcs.push(src);
+  }
+  craft._srcs = srcs;
+  craft.coverSrc = srcs[0] || "";
+  craft.coverReady = true;
 }
 
 function photoHtml(craft, tall) {
   const height = tall ? Math.max((craft.card_height || 240) + 80, 360) : craft.card_height || 220;
   const alt = esc(craft.title) + (tall ? " — photo" : "");
+  const src = craft.coverSrc || httpImage(craft.image_url);
   let img = "";
-  if (craft.image_url && /^https?:\/\//i.test(craft.image_url)) {
-    img = '<img alt="' + alt + '" src="' + esc(craft.image_url) + '">';
-  }
+  if (src) img = '<img alt="' + alt + '" src="' + esc(src) + '">';
   return (
     '<div class="ph" style="height:' + height + 'px">' +
     img +
@@ -237,11 +326,76 @@ function photoHtml(craft, tall) {
   );
 }
 
-function renderGrid() {
+function detailPhotos(craft) {
+  const srcs = craft._srcs || [];
+  if (!srcs.length) return photoHtml(craft, true);
+  const height = Math.max((craft.card_height || 240) + 80, 280);
+  return (
+    '<div class="gallery">' +
+    srcs
+      .map(function (src, index) {
+        const alt = esc(craft.title || "Craft") + " — photo " + (index + 1);
+        const boxHeight = index === 0 ? height : 200;
+        return (
+          '<div class="zoombox" style="height:' + boxHeight + 'px">' +
+          '<img alt="' + alt + '" src="' + esc(src) + '"></div>'
+        );
+      })
+      .join("") +
+    "</div>"
+  );
+}
+
+// The round lens follows the cursor and shows that spot at 2.5x.
+// The photo is object-fit: cover, so the zoom uses the same crop.
+function bindMagnifier(box) {
+  const img = box.querySelector("img");
+  if (!img || box.querySelector(".lens")) return;
+  const lens = document.createElement("div");
+  lens.className = "lens";
+  box.appendChild(lens);
+  const zoom = 2.5;
+
+  function hide() {
+    lens.style.display = "none";
+  }
+
+  box.addEventListener("mousemove", function (event) {
+    const rect = box.getBoundingClientRect();
+    const x = event.clientX - rect.left;
+    const y = event.clientY - rect.top;
+    if (x < 0 || y < 0 || x > rect.width || y > rect.height || !img.naturalWidth) {
+      hide();
+      return;
+    }
+    const scale = Math.max(rect.width / img.naturalWidth, rect.height / img.naturalHeight);
+    const dispW = img.naturalWidth * scale;
+    const dispH = img.naturalHeight * scale;
+    const px = x + (dispW - rect.width) / 2;
+    const py = y + (dispH - rect.height) / 2;
+    const size = Math.max(72, Math.min(140, Math.round(Math.min(rect.width, rect.height) * 0.55)));
+    lens.style.display = "block";
+    lens.style.width = size + "px";
+    lens.style.height = size + "px";
+    lens.style.left = x - size / 2 + "px";
+    lens.style.top = y - size / 2 + "px";
+    lens.style.backgroundImage = "url(" + JSON.stringify(img.src) + ")";
+    lens.style.backgroundSize = dispW * zoom + "px " + dispH * zoom + "px";
+    lens.style.backgroundPosition = -(px * zoom - size / 2) + "px " + -(py * zoom - size / 2) + "px";
+  });
+  box.addEventListener("mouseleave", hide);
+}
+
+function bindMagnifiers(root) {
+  root.querySelectorAll(".zoombox").forEach(bindMagnifier);
+}
+
+async function renderGrid() {
   if (!crafts.length) {
     $("grid").innerHTML = '<div class="empty">' + esc(emptyMessage()) + "</div>";
     return;
   }
+  await Promise.all(crafts.map(ensureCover));
   $("grid").innerHTML = crafts
     .map(function (craft) {
       const heart = craft.status === "draft"
@@ -298,7 +452,7 @@ function fillDetail(craft, preview) {
   const placed = !!craft.location_text || (craft.latitude != null && craft.longitude != null);
   $("det").innerHTML =
     '<button type="button" class="x" id="closeDet" aria-label="Close">×</button>' +
-    '<div class="det">' + photoHtml(craft, true) +
+    '<div class="det">' + detailPhotos(craft) +
     '<div class="info"><h1>' + esc(craft.title) + "</h1>" +
     '<div class="by">Posted by ' + esc(craft.author_name || (me && me.display_name) || "") + "</div>" +
     draftHint +
@@ -324,6 +478,7 @@ function fillDetail(craft, preview) {
   if (edit) edit.addEventListener("click", function () { closeOv("ovDet"); openForm(craft); });
   const del = $("detDelete");
   if (del) del.addEventListener("click", function () { deleteCraft(craft); });
+  bindMagnifiers($("det"));
 }
 
 async function openDetail(id) {
@@ -332,6 +487,7 @@ async function openDetail(id) {
     if (!res.loggedOut) toast(errorText(res.data));
     return;
   }
+  await ensureGallery(res.data);
   fillDetail(res.data, false);
 }
 
@@ -424,6 +580,157 @@ function setField(id, value) {
   $(id).value = value || "";
 }
 
+function clearFormPhotos() {
+  formPhotos.forEach(function (photo) {
+    if (photo.src && photo.src.indexOf("blob:") === 0) URL.revokeObjectURL(photo.src);
+  });
+  formPhotos = [];
+  removedPhotoIds = [];
+}
+
+function isPhotoFile(file) {
+  const type = (file.type || "").toLowerCase();
+  if (type === "image/jpeg" || type === "image/png" || type === "image/webp") return true;
+  return /\.(jpe?g|png|webp)$/i.test(file.name || "");
+}
+
+function addFiles(fileList) {
+  const files = Array.prototype.slice.call(fileList || []);
+  let toldMax = false;
+  files.forEach(function (file) {
+    if (formPhotos.length >= MAX_PHOTOS) {
+      if (!toldMax) toast("A post can have at most 7 photos.");
+      toldMax = true;
+      return;
+    }
+    if (!isPhotoFile(file)) {
+      toast((file.name || "That file") + " is not a jpeg, png, or webp.");
+      return;
+    }
+    if (!file.size) {
+      toast((file.name || "That file") + " is empty.");
+      return;
+    }
+    if (file.size > MAX_PHOTO_BYTES) {
+      toast((file.name || "That file") + " is larger than 2 MB.");
+      return;
+    }
+    formPhotos.push({
+      key: photoKey++,
+      id: null,
+      file: file,
+      src: URL.createObjectURL(file),
+    });
+  });
+  renderPhotoList();
+  $("fPhotos").classList.remove("err");
+}
+
+function renderPhotoList() {
+  const list = $("photoList");
+  if (!formPhotos.length) {
+    list.innerHTML = "";
+    return;
+  }
+  list.innerHTML = formPhotos
+    .map(function (photo, index) {
+      const cover = index === 0 ? '<span class="hint">Cover</span>' : "";
+      const up = index === 0 ? "" : '<button type="button" class="b" data-up="' + photo.key + '">Move up</button>';
+      const frame = photo.src
+        ? '<div class="zoombox"><img alt="Photo ' + (index + 1) + '" src="' + esc(photo.src) + '"></div>'
+        : '<div class="zoombox"></div>';
+      return (
+        '<div class="thumb">' + frame +
+        '<div class="thumb-actions">' + cover + up +
+        '<button type="button" class="b" data-remove="' + photo.key + '">Remove</button></div></div>'
+      );
+    })
+    .join("");
+  bindMagnifiers(list);
+}
+
+function movePhoto(key) {
+  const index = formPhotos.findIndex(function (photo) { return photo.key === key; });
+  if (index <= 0) return;
+  const previous = formPhotos[index - 1];
+  formPhotos[index - 1] = formPhotos[index];
+  formPhotos[index] = previous;
+  renderPhotoList();
+}
+
+function removePhoto(key) {
+  const index = formPhotos.findIndex(function (photo) { return photo.key === key; });
+  if (index < 0) return;
+  const photo = formPhotos[index];
+  if (photo.id) removedPhotoIds.push(photo.id);
+  if (photo.src && photo.src.indexOf("blob:") === 0) URL.revokeObjectURL(photo.src);
+  formPhotos.splice(index, 1);
+  renderPhotoList();
+}
+
+async function deleteRemoved(craftId) {
+  const pending = removedPhotoIds.slice();
+  for (let i = 0; i < pending.length; i++) {
+    const res = await api("DELETE", "/api/crafts/" + craftId + "/images/" + pending[i]);
+    if (!res.ok && res.status !== 404) return res;
+    removedPhotoIds = removedPhotoIds.filter(function (id) { return id !== pending[i]; });
+  }
+  return { ok: true };
+}
+
+async function uploadNew(craftId) {
+  for (let i = 0; i < formPhotos.length; i++) {
+    const photo = formPhotos[i];
+    if (photo.id) continue;
+    const form = new FormData();
+    form.append("file", photo.file, photo.file.name || "photo");
+    const res = await apiUpload("/api/crafts/" + craftId + "/images", form);
+    if (!res.ok) return res;
+    photo.id = res.data.id;
+    photo.file = null;
+  }
+  return { ok: true };
+}
+
+async function syncPhotos(craftId) {
+  // Upload before delete unless that would pass 7. Replacing the only
+  // photo of a published post uploads the new one first, so the post
+  // never tries to drop its last photo.
+  const onServer = formPhotos.filter(function (photo) { return photo.id; }).length + removedPhotoIds.length;
+  const adding = formPhotos.filter(function (photo) { return !photo.id; }).length;
+  let res;
+  if (onServer + adding > MAX_PHOTOS) {
+    res = await deleteRemoved(craftId);
+    if (!res.ok) return res;
+    res = await uploadNew(craftId);
+    if (!res.ok) return res;
+  } else {
+    res = await uploadNew(craftId);
+    if (!res.ok) return res;
+    res = await deleteRemoved(craftId);
+    if (!res.ok) return res;
+  }
+  const ids = formPhotos.map(function (photo) { return photo.id; }).filter(function (id) { return id != null; });
+  if (!ids.length) return { ok: true };
+  return api("PUT", "/api/crafts/" + craftId + "/images/order", { ids: ids });
+}
+
+async function loadFormPhotos(craft) {
+  clearFormPhotos();
+  const images = (craft.images || []).slice().sort(function (a, b) {
+    return a.position - b.position;
+  });
+  for (let i = 0; i < images.length; i++) {
+    formPhotos.push({
+      key: photoKey++,
+      id: images[i].id,
+      file: null,
+      src: await fetchBlobUrl(images[i].url),
+    });
+  }
+  renderPhotoList();
+}
+
 async function openForm(craft) {
   // Ask again so a name an admin just approved is on the picker.
   await loadMeta();
@@ -432,6 +739,7 @@ async function openForm(craft) {
   $("formErrors").textContent = "";
   if (craft) {
     editingId = craft.id;
+    editingStatus = craft.status;
     selectedCategory = craft.category || "";
     selectedTags = (craft.tags || []).slice();
     setField("iTitle", craft.title);
@@ -448,8 +756,12 @@ async function openForm(craft) {
     $("formHeading").textContent = craft.status === "draft" ? "Edit draft" : "Edit craft";
     $("draftNote").textContent = craft.status === "draft" ? "Editing a draft" : "Editing your post";
     placePin(!!craft.location_text);
+    await loadFormPhotos(craft);
   } else {
     editingId = null;
+    editingStatus = null;
+    clearFormPhotos();
+    renderPhotoList();
     selectedCategory = "";
     selectedTags = [];
     ["iTitle", "iDesc", "iPhoto", "iDim", "iCol", "iTools", "iBack", "iCustom", "iLoc", "iLat", "iLng"].forEach(function (id) {
@@ -510,10 +822,15 @@ function readForm(status) {
 
 function highlight(status, body) {
   const publish = status === "published";
+  const photosOk = !publish || formPhotos.length > 0;
+  const urlOk = !body.image_url || /^https?:\/\//i.test(body.image_url);
+  $("photoErr").textContent = !photosOk
+    ? "Add at least one photo before publishing."
+    : "A photo link should start with http:// or https://.";
   const checks = [
     ["fTitle", !!body.title],
     ["fDesc", !publish || !!body.description],
-    ["fPhotos", !body.image_url || /^https?:\/\//i.test(body.image_url)],
+    ["fPhotos", photosOk && urlOk],
     ["fCat", !publish || !!body.category],
     ["fTags", !publish || body.tags.length > 0],
     ["fDim", !publish || !!body.dimensions],
@@ -554,19 +871,44 @@ async function save(status) {
     return;
   }
 
-  const path = editingId ? "/api/crafts/" + editingId : "/api/crafts";
-  const method = editingId ? "PUT" : "POST";
-  const res = await api(method, path, body);
-  if (!res.ok) {
-    if (!res.loggedOut) {
-      showFormErrors(errorText(res.data));
-      toast("The server rejected the post.");
+  // The words are saved first. Photos are uploaded onto that row. Publish
+  // is a second save, once the photo rows exist. Editing a post that is
+  // already published does not turn it into a draft on the way.
+  const keepPublished = editingId && editingStatus === "published" && status === "published";
+  if (!editingId) {
+    const created = await api("POST", "/api/crafts", readForm("draft"));
+    if (!created.ok) {
+      if (!created.loggedOut) {
+        showFormErrors(errorText(created.data));
+        toast("The server rejected the post.");
+      }
+      return;
+    }
+    editingId = created.data.id;
+    editingStatus = "draft";
+  } else if (!keepPublished) {
+    const drafted = await api("PUT", "/api/crafts/" + editingId, readForm("draft"));
+    if (!drafted.ok) {
+      if (!drafted.loggedOut) {
+        showFormErrors(errorText(drafted.data));
+        toast("The server rejected the post.");
+      }
+      return;
+    }
+    editingStatus = "draft";
+  }
+
+  const synced = await syncPhotos(editingId);
+  if (!synced.ok) {
+    if (!synced.loggedOut) {
+      showFormErrors(errorText(synced.data));
+      toast("A photo was not saved.");
     }
     return;
   }
-  $("formErrors").classList.add("hide");
+
   if (status === "draft") {
-    editingId = res.data.id;
+    $("formErrors").classList.add("hide");
     $("draftNote").textContent = "Saved as draft just now";
     $("formHeading").textContent = "Edit draft";
     // The button is at the bottom. Scroll up so the new heading is visible.
@@ -575,6 +917,21 @@ async function save(status) {
     refreshDraftCount();
     return;
   }
+
+  const published = await api("PUT", "/api/crafts/" + editingId, readForm("published"));
+  if (!published.ok) {
+    if (!published.loggedOut) {
+      showFormErrors(errorText(published.data));
+      toast("The server rejected the post.");
+      if (editingStatus !== "published") {
+        $("draftNote").textContent = "Saved as draft — publishing was rejected";
+        $("formHeading").textContent = "Edit draft";
+      }
+    }
+    return;
+  }
+  editingStatus = "published";
+  $("formErrors").classList.add("hide");
   chip = "All";
   $("q").value = "";
   renderChips();
@@ -587,11 +944,18 @@ function preview() {
   const body = readForm("published");
   if (Number.isNaN(body.latitude)) body.latitude = null;
   if (Number.isNaN(body.longitude)) body.longitude = null;
+  const srcs = formPhotos.map(function (photo) { return photo.src; }).filter(Boolean);
+  if (!srcs.length) {
+    const link = httpImage(body.image_url);
+    if (link) srcs.push(link);
+  }
   fillDetail(
     {
       title: body.title || "Untitled",
       description: body.description,
       image_url: body.image_url,
+      _srcs: srcs,
+      coverSrc: srcs[0] || "",
       category: body.category,
       tags: body.tags,
       dimensions: body.dimensions,
@@ -937,6 +1301,57 @@ $("hiddenList").addEventListener("click", function (event) {
 $("saveDraft").addEventListener("click", function () { save("draft"); });
 $("publishBtn").addEventListener("click", function () { save("published"); });
 $("previewBtn").addEventListener("click", preview);
+
+$("photoPick").addEventListener("click", function (event) {
+  event.stopPropagation();
+  $("photoInput").click();
+});
+$("photoDrop").addEventListener("click", function (event) {
+  if (event.target.closest("button")) return;
+  $("photoInput").click();
+});
+$("photoDrop").addEventListener("keydown", function (event) {
+  if (event.key !== "Enter" && event.key !== " ") return;
+  event.preventDefault();
+  $("photoInput").click();
+});
+$("photoInput").addEventListener("change", function () {
+  addFiles($("photoInput").files);
+  $("photoInput").value = "";
+});
+["dragenter", "dragover"].forEach(function (name) {
+  $("photoDrop").addEventListener(name, function (event) {
+    event.preventDefault();
+    $("photoDrop").classList.add("over");
+  });
+});
+$("photoDrop").addEventListener("dragleave", function () {
+  $("photoDrop").classList.remove("over");
+});
+$("photoDrop").addEventListener("drop", function (event) {
+  event.preventDefault();
+  $("photoDrop").classList.remove("over");
+  addFiles(event.dataTransfer.files);
+});
+document.addEventListener("dragover", function (event) {
+  if (event.dataTransfer && Array.prototype.indexOf.call(event.dataTransfer.types, "Files") >= 0) {
+    event.preventDefault();
+  }
+});
+document.addEventListener("drop", function (event) {
+  if (event.dataTransfer && Array.prototype.indexOf.call(event.dataTransfer.types, "Files") >= 0) {
+    event.preventDefault();
+  }
+});
+$("photoList").addEventListener("click", function (event) {
+  const up = event.target.closest("[data-up]");
+  if (up) {
+    movePhoto(Number(up.getAttribute("data-up")));
+    return;
+  }
+  const remove = event.target.closest("[data-remove]");
+  if (remove) removePhoto(Number(remove.getAttribute("data-remove")));
+});
 
 $("loginForm").addEventListener("submit", async function (event) {
   event.preventDefault();
