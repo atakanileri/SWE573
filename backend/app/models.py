@@ -80,6 +80,31 @@ class Craft(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
     author: Mapped[User] = relationship(back_populates="crafts")
+    # Pin or area for the map. Missing on posts saved before that table
+    # existed; those still have latitude and longitude on this row.
+    # See docs/adr/010-map.md.
+    location_detail: Mapped["CraftLocation | None"] = relationship(
+        back_populates="craft", uselist=False
+    )
+
+
+class CraftLocation(Base):
+    """How the map draws this craft. One row per craft, or none.
+
+    `crafts` already exists on the deployed database. create_all will not
+    add a column to it, so the pin-or-area choice is this table instead.
+    The center stays in crafts.latitude and crafts.longitude, which were
+    already columns. mode is "pin" or "area". radius_km is only set for
+    an area, and it is kilometers.
+    """
+
+    __tablename__ = "craft_locations"
+
+    craft_id: Mapped[int] = mapped_column(ForeignKey("crafts.id"), primary_key=True)
+    mode: Mapped[str] = mapped_column(String(10))
+    radius_km: Mapped[float | None] = mapped_column(Float, nullable=True)
+
+    craft: Mapped[Craft] = relationship(back_populates="location_detail")
 
 
 class Favorite(Base):

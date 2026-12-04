@@ -19,6 +19,10 @@ Hiding a reported post did not add a column either. It sets that same
 status to "hidden". The reports table was already created by the
 prototype and has no status column of its own. An open report is a row.
 Resolving it deletes the row. See docs/adr/009-reports.md.
+The map's pin-or-area choice is a row in craft_locations, not new
+columns on crafts. create_all creates that table on a database that
+already has crafts. The center stays in the latitude and longitude
+columns that were already there. See docs/adr/010-map.md.
 """
 
 import logging
