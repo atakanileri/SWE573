@@ -43,6 +43,13 @@ Later tool commits are co-authored by `atakanileri`, not by `ahesteinternal`. I 
 - Level of reliance: high. The commit is authored by Cursor Agent. I did not see an `ahesteinternal` trailer on this commit.
 - How it was validated and what I changed: `pytest -v` on that commit, 30 November 2026, 39 passed. The tests are `backend/tests/test_reports.py` (report once, dismiss, hide, restore, delete, 403). Hiding reuses `crafts.status` (`hidden`) and resolving a report deletes the row, for the same `create_all` reason as the drafts and the tags. I also called the routes locally and copied the responses into `docs/api-examples.md`. The work was merged in pull request #22. When I checked the live site just after that, the admin routes were not listed yet.
 
+## UI refresh — Weft Museum
+
+- Tool: Cursor cloud agent. The style mockups were made by an AI assistant. I chose option C, Weft Museum, and asked for that look on the pages that were already there.
+- Task: issue #30. Restyle browse, the craft form, the post popup, login and register, the proposal and report pages, and the report popup. The look is in `frontend/styles.css` (variables and classes). `frontend/index.html` only gained the Google Fonts link and the small line under the title. `frontend/app.js` only gained a category stripe on the cards and the same stripe on the post popup. No new framework and no build step. Behavior and API calls stay the same. The location and map markup was not restructured, so a map change can merge on top.
+- Level of reliance: major generation. The mockups and the restyle were AI-generated.
+- How it was validated and what I still have to do: I selected the design. I still need to review the pages myself, including at phone width, and confirm the clicks are unchanged (search, chips, open a post, save a draft, publish, log in, report). Pytest does not look at CSS. I should run it before I merge.
+
 ## This documentation
 
 - Tool: Cursor coding agent.
