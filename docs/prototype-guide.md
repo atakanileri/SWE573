@@ -6,7 +6,7 @@ The Milestone 2 design note is `docs/design.md` (the diagrams are linked from th
 
 ## What you can do in it
 
-Log in, see the sample crafts in a masonry grid, open one, search, filter by category or tag, favorite, report, and publish a new craft or save a draft. You can also propose a tag or category. It stays pending until an admin approves it. The demo account reviews reports from **Reports** in the account menu: dismiss one, or hide the post and later restore or delete it. A draft only needs a title. It shows under **My drafts** for the author, and it is left out of Browse and Search until it is published with the required fields filled in. The orange **API counter** is a separate toy endpoint so I can show that a click reaches the database. It has nothing to do with crafts.
+Log in, see the sample crafts in a masonry grid, open one, search, filter by category or tag, favorite, report, and publish a new craft or save a draft. The size of a new post is height and width, or a diameter, plus a unit. Depth can be left empty. Pattern text and a YouTube link are optional. You can also propose a tag or category. It stays pending until an admin approves it. The demo account reviews reports from **Reports** in the account menu: dismiss one, or hide the post and later restore or delete it. A draft only needs a title. It shows under **My drafts** for the author, and it is left out of Browse and Search until it is published with the required fields filled in. The orange **API counter** is a separate toy endpoint so I can show that a click reaches the database. It has nothing to do with crafts.
 
 ## What is deliberately not here
 

@@ -29,13 +29,17 @@ Docker is the way to start that one process. Compose is a single service and a S
 
 ## Data model
 
-The tables are `users`, `sessions`, `crafts`, `favorites`, `reports`, `vocabulary`, `admins`, and `counter`. The picture is in [the data model diagram](diagrams/data-model.md).
+The tables are `users`, `sessions`, `crafts`, `craft_details`, `favorites`, `reports`, `vocabulary`, `admins`, and `counter`. The picture is in [the data model diagram](diagrams/data-model.md).
 
 A person has an email, a display name, and a password hash. `email_verified` is a column so login has a flag to check. Register sets it to true immediately. There is no mail server. ADR 003 describes that stub.
 
 A session row is the login token and an expiry (7 days). Logout deletes the row.
 
 A craft stores the post: title, description, category, tags (JSON), dimensions, colors, tools, backstory, optional note, location text, optional latitude and longitude, optional image URL, and `status`.
+
+### Size, pattern, and video are a second row
+
+Height, width, depth, diameter, unit, pattern, and a YouTube link are columns on `craft_details`, one row per craft. `create_all` creates that table on the database that is already deployed. The text column `crafts.dimensions` stays. A new post writes a short line there, such as `120 × 180 cm`. A post from before this table has no detail row, and the page shows that old text. Publishing needs a unit (`cm`, `mm`, `m`, or `inch`) and either height and width, or a diameter. Depth is optional. ADR 010 is the note.
 
 ### Drafts use the status field that was already there
 

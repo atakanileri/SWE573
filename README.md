@@ -95,7 +95,7 @@ Log in as `atakan@example.com` / `password`.
 
 1. Click **+ New Craft**, type a title, leave the other fields empty, and click **Save as Draft**.
 2. Open **My drafts** in the header, or under your name. The post is there. **Browse** and **Search** do not show it. A second account does not see it either.
-3. Open the draft and click **Edit**. Fill in the required fields (description, category, at least one tag, dimensions, colors, tools, backstory, and location) and click **Publish**.
+3. Open the draft and click **Edit**. Fill in the required fields (description, category, at least one tag, height and width or a diameter, a unit, colors, tools, backstory, and location) and click **Publish**. Depth can stay empty. Pattern and a YouTube link are optional.
 4. It leaves **My drafts** and shows up at the top of the feed.
 
 Publishing with one of those fields still empty is rejected, and the draft stays private. The photo link stays optional.

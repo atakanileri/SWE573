@@ -87,7 +87,7 @@ The story: someone looks up a kilim, saves an unfinished post, finishes it, a se
 | 4 | Search for `wool`. | Published textile posts. A draft, if you already made one, does not show up here. | _(fill in)_ |
 | 5 | Favorite the kilim, open Favorites, then favorite it again. | It appears under Favorites, then leaves that list. | _(fill in)_ |
 | 6 | + New Craft. Type only a title, for example "Child's woven belt". Save as Draft. | It is under My drafts. Browse does not show it. | _(fill in)_ |
-| 7 | Open that draft, Edit, fill the required fields (description, category Textiles, tag wool, dimensions, colors, tools, backstory, location). Publish. | It leaves My drafts and shows up in the feed. | _(fill in)_ |
+| 7 | Open that draft, Edit, fill the required fields (description, category Textiles, tag wool, height and width or a diameter, a unit, colors, tools, backstory, location). Publish. | It leaves My drafts and shows up in the feed. Depth can stay empty. | _(fill in)_ |
 | 8 | Try to publish a new post with the location left empty. | The form rejects it. The post is not in the feed. | _(fill in)_ |
 | 9 | Log out. Register a second account. From New Craft, propose a tag such as `copper`. | It does not appear as a chip you can pick. | _(fill in)_ |
 | 10 | Log out, log in as the demo account, open Proposals, Approve that tag. | The tag can be picked on a new post. | _(fill in)_ |
