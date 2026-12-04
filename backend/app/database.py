@@ -22,6 +22,9 @@ Resolving it deletes the row. See docs/adr/009-reports.md.
 Site visits are a new `visits` table (a page name and a time, no IP
 address). create_all creates it. The counter row is still only the demo
 button. See docs/adr/010-analytics.md.
+Photos are a new table, craft_images, so create_all adds it on Render.
+The bytes are in that table. Nothing is written to the web server's
+disk, because that disk is wiped on redeploy. See docs/adr/011-craft-images.md.
 """
 
 import logging

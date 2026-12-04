@@ -7,7 +7,7 @@ on approve and reject.
 
 from fastapi.testclient import TestClient
 
-from tests.test_api import DEMO_EMAIL, auth, craft_payload, login, register
+from tests.test_api import DEMO_EMAIL, auth, craft_payload, create_published, login, register
 
 STARTER_CATEGORIES = [
     "Textiles",
@@ -30,8 +30,7 @@ def test_posters_pick_from_the_official_list(client):
 
     # A registered person, not the admin, can still publish with those names.
     user, _user = register(client, "picker@example.com", name="Picker")
-    created = client.post("/api/crafts", json=craft_payload(), headers=auth(user))
-    assert created.status_code == 201, created.text
+    created = create_published(client, user)
     assert created.json()["category"] == "Textiles"
     assert created.json()["tags"] == ["wool"]
 
@@ -106,12 +105,9 @@ def test_a_proposal_stays_pending_until_an_admin_approves_it(client):
     assert client.get("/api/tags", headers=auth(user)).json()[-1] == "copper"
     assert client.get("/api/categories", headers=auth(user)).json()[-1] == "Baskets"
 
-    published = client.post(
-        "/api/crafts",
-        json=craft_payload(title="Copper basket", category="Baskets", tags=["copper"]),
-        headers=auth(user),
+    published = create_published(
+        client, user, title="Copper basket", category="Baskets", tags=["copper"]
     )
-    assert published.status_code == 201, published.text
     craft_id = published.json()["id"]
     by_tag = client.get("/api/crafts?tag=copper", headers=auth(admin)).json()
     by_category = client.get("/api/crafts?category=Baskets", headers=auth(admin)).json()
@@ -183,12 +179,8 @@ def test_admin_adds_a_name_straight_onto_the_list(client):
     assert created.json()["status"] == "official"
     assert client.get("/api/categories", headers=auth(admin)).json()[-1] == "Beadwork"
 
-    published = client.post(
-        "/api/crafts",
-        json=craft_payload(category="Beadwork"),
-        headers=auth(admin),
-    )
-    assert published.status_code == 201, published.text
+    published = create_published(client, admin, category="Beadwork")
+    assert published.status_code == 200, published.text
 
     # The same call approves a name that is still pending.
     user, _user = register(client, "waiter@example.com", name="Waiter")

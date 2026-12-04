@@ -12,6 +12,7 @@ erDiagram
   users ||--o{ reports : files
   crafts ||--o{ favorites : "saved on"
   crafts ||--o{ reports : "filed on"
+  crafts ||--o{ craft_images : "photos, cover first"
 
   users {
     int id
@@ -31,6 +32,12 @@ erDiagram
     json tags
     string location_text
     string image_url
+  }
+  craft_images {
+    int craft_id
+    int position
+    string content_type
+    bytes data
   }
   vocabulary {
     string kind
@@ -59,4 +66,4 @@ erDiagram
   }
 ```
 
-`crafts.status` is `published`, `draft`, or `hidden`. A draft is that field on the same row, and so is a post an admin has hidden. `vocabulary.status` is `official`, `pending`, or `rejected`. The counter is a single row (id 1) for the old demo API button. It is not site analytics. A visit is a row in `visits`: a short page name and a time, with no IP address and no user id. An open report is a row in `reports`. Dismissing or hiding deletes the row. There is no status column on `reports`.
+`crafts.status` is `published`, `draft`, or `hidden`. A draft is that field on the same row, and so is a post an admin has hidden. `vocabulary.status` is `official`, `pending`, or `rejected`. The counter is a single row (id 1) for the old demo API button. It is not site analytics. A visit is a row in `visits`: a short page name and a time, with no IP address and no user id. An open report is a row in `reports`. Dismissing or hiding deletes the row. There is no status column on `reports`. `craft_images.data` holds the photo bytes. `position` 0 is the cover. `crafts.image_url` is the older optional link, used when a post has no row in `craft_images`. See `docs/adr/011-craft-images.md`.

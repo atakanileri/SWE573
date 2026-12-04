@@ -51,6 +51,13 @@ Later tool commits are co-authored by `atakanileri`, not by `ahesteinternal`. I 
 - How it was validated and what I still have to do: I need to review this myself. Read `backend/app/routers/analytics.py` and `docs/adr/010-analytics.md`, run `pytest -v` from `backend/`, and log in as the demo admin to open **Traffic**. A second account must not see the menu item, and `GET /api/admin/analytics` as that account must be 403. I should confirm the numbers match what I just did (a new account, a published post, a draft that does not count). I have not changed the design after the tool wrote it.
 - Follow-up, same tool, still major generation: a per-day series on that same response, and an inline SVG of the three lines for the last 30 UTC days. Chart.js was not added. ADR 010 says why the SVG is the graph. I still need to read `drawTrafficChart` in `frontend/app.js` and check that a quiet day sits on zero.
 
+## Craft photos
+
+- Tool: Cursor cloud agent.
+- Task: issue #25. Add photos by dragging them onto the form or by picking files. Publishing needs at least one, a post holds at most seven, and each file is jpeg, png, or webp and at most 2 MB. The bytes go in a new `craft_images` table and are served by the API, not written to disk. The first photo is the cover. A round lens follows the cursor on the form preview and on the published post. `image_url` stays as a fallback for an older post. Commits `34ca376` and `a310121`. ADR 011, because ADR 010 is the analytics note.
+- Level of reliance: major generation. Those commits are authored by the tool. I review them before merging.
+- How it was validated and what I still have to do: the tool ran `pytest` and tried the form in a browser (choose a file, drop a second one, publish, and hover the lens on the preview and on the post). I still have to read `backend/app/images.py`, `backend/app/routers/images.py`, and ADR 011, run pytest myself, and do the same clicks. I merge only after that.
+
 ## UI refresh — Weft Museum
 
 - Tool: Cursor cloud agent. The style mockups were made by an AI assistant. I chose option C, Weft Museum, and asked for that look on the pages that were already there.
