@@ -12,7 +12,7 @@ from app.routers.crafts import check_rules
 from app.schemas import CraftIn
 
 # Same helpers as the other API tests. Importing that file does not run them.
-from tests.test_api import auth, craft_payload, register
+from tests.test_api import add_photo, auth, craft_payload, create_published, register
 
 
 def draft_payload(**overrides):
@@ -62,7 +62,7 @@ def test_publishing_checks_the_required_fields(client):
         _rules(CraftIn(title="Half-finished bowl", status="published"))
     assert caught.value.status_code == 422
     text = " ".join(caught.value.detail).lower()
-    for word in ("description", "category", "tag", "dimensions", "colors", "tools", "backstory", "location"):
+    for word in ("description", "category", "tag", "dimensions", "colors", "tools", "backstory", "location", "photo"):
         assert word in text
 
 
@@ -170,6 +170,7 @@ def test_edit_a_draft_then_publish_it_when_it_is_complete(client):
     assert saved["title"] == "Half-finished bowl"
     assert client.get("/api/crafts?q=Renamed", headers=auth(other)).json() == []
 
+    assert add_photo(client, author, draft_id).status_code == 201
     published = client.put(
         f"/api/crafts/{draft_id}",
         json=craft_payload(title="Finished bowl", status="published"),
@@ -202,11 +203,7 @@ def test_search_can_narrow_the_authors_draft_list_only(client):
     assert hidden.status_code == 201, hidden.text
     hidden_id = hidden.json()["id"]
 
-    visible = client.post(
-        "/api/crafts",
-        json=craft_payload(title="Visible clay cup", description="public glaze"),
-        headers=auth(author),
-    )
+    visible = create_published(client, author, title="Visible clay cup", description="public glaze")
     visible_id = visible.json()["id"]
 
     # Public search, the author's own search, and the chips skip the draft.

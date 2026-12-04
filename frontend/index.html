@@ -48,7 +48,7 @@
   <section id="vForm" class="hide">
     <main class="form">
       <h1 id="formHeading">New Craft Post</h1>
-      <p class="sub">Fields marked <span class="req">*</span> are required to publish. Drafts are only visible to you. The photo is a link in this prototype, not an upload.</p>
+      <p class="sub">Fields marked <span class="req">*</span> are required to publish. Drafts are only visible to you. A published post needs at least one photo.</p>
       <div id="formErrors" class="form-errors hide"></div>
 
       <div class="f" id="fTitle">
@@ -62,9 +62,17 @@
         <div class="errmsg">Description is required.</div>
       </div>
       <div class="f" id="fPhotos">
-        <label for="iPhoto">Photo URL <span class="opt">(optional — a placeholder is shown if you leave this empty)</span></label>
+        <label for="photoInput">Photos <span class="req">*</span> <span class="opt">(at least one to publish, up to 7)</span></label>
+        <div class="drop" id="photoDrop" tabindex="0">
+          Drag photos here, or
+          <button type="button" class="link" id="photoPick">choose files</button>
+          <input id="photoInput" class="sr" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" multiple>
+        </div>
+        <div class="photo-list" id="photoList"></div>
+        <p class="hint">jpeg, png, or webp, up to 2 MB each. The first photo is the cover. Hover a photo to magnify it. A draft can be saved with none.</p>
+        <label for="iPhoto">Photo link <span class="opt">(optional — shown only when this post has no uploaded photo)</span></label>
         <input id="iPhoto" placeholder="https://…" inputmode="url">
-        <div class="errmsg">Image URL should start with http:// or https://.</div>
+        <div class="errmsg" id="photoErr">Add at least one photo before publishing.</div>
       </div>
 
       <div class="row">

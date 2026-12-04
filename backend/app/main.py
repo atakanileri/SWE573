@@ -15,7 +15,7 @@ from fastapi.staticfiles import StaticFiles
 
 from app import database
 from app.models import Counter
-from app.routers import analytics, auth_routes, counter, crafts, health, moderation, proposals
+from app.routers import analytics, auth_routes, counter, crafts, health, images, moderation, proposals
 from app.seed import demo_email, ensure_demo_admin, seed
 from app.vocabulary import ensure_official_vocabulary
 
@@ -59,7 +59,10 @@ app = FastAPI(
         "Craft routes need a login token (Authorize button, top right). "
         "A draft is a craft with status \"draft\". It only needs a title, "
         "only its author can read it, and it is left out of the feed and of "
-        "search. Publish it later with PUT, once the required fields are set. "
+        "search. Publish it later with PUT, once the required fields are set, "
+        "including at least one photo uploaded to /api/crafts/{id}/images. "
+        "Photos are stored in the database. image_url is only a fallback "
+        "for an older post that has no upload. "
         "A published post can be reported. An admin lists those reports and "
         "can dismiss one, or hide the post and later restore or delete it. "
         "An admin can also read traffic numbers: visits, new users, and new "
@@ -77,6 +80,7 @@ app.include_router(health.router)
 app.include_router(counter.router)
 app.include_router(auth_routes.router)
 app.include_router(crafts.router)
+app.include_router(images.router)
 app.include_router(proposals.router)
 app.include_router(moderation.router)
 app.include_router(analytics.router)

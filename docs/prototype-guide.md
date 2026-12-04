@@ -6,7 +6,7 @@ The Milestone 2 design note is `docs/design.md` (the diagrams are linked from th
 
 ## What you can do in it
 
-Log in, see the sample crafts in a masonry grid, open one, search, filter by category or tag, favorite, report, and publish a new craft or save a draft. You can also propose a tag or category. It stays pending until an admin approves it. The demo account reviews reports from **Reports** in the account menu: dismiss one, or hide the post and later restore or delete it. The same account opens **Traffic** and sees visits, new users, and new published posts. A draft only needs a title. It shows under **My drafts** for the author, and it is left out of Browse and Search until it is published with the required fields filled in. The old **API counter** routes are a separate toy endpoint so a request can be shown reaching the database. They are not the traffic numbers.
+Log in, see the sample crafts in a masonry grid, open one, search, filter by category or tag, favorite, report, and publish a new craft or save a draft. You can also propose a tag or category. It stays pending until an admin approves it. The demo account reviews reports from **Reports** in the account menu: dismiss one, or hide the post and later restore or delete it. The same account opens **Traffic** and sees visits, new users, and new published posts. A draft only needs a title. It shows under **My drafts** for the author, and it is left out of Browse and Search until it is published with the required fields filled in. Publishing needs at least one photo. Drag photos onto the form or choose files (up to seven, jpeg, png, or webp, 2 MB each). They are stored in the database. Hover a photo on the form or on the post and a round lens follows the cursor. See `docs/adr/011-craft-images.md`. The old **API counter** routes are a separate toy endpoint so a request can be shown reaching the database. They are not the traffic numbers.
 
 ## What is deliberately not here
 
@@ -15,7 +15,6 @@ I left these out so the prototype stayed a prototype.
 - No following, no notifications, no "regions" feature. The requirements don't ask for those.
 - Email verification is a stub. Register marks the account verified immediately. See `docs/adr/003-auth.md`.
 - No password reset email.
-- No photo upload. A post stores an image URL, or nothing, and the page shows the grey placeholder.
 - The map on a post is a grid with a pin, not a real map. The location text (and optional lat/lng) is what is stored.
 - There is still no screen to appoint another admin. The demo account is the one with the `admins` row.
 - The database is not backed up on a schedule. The deployed site is HTTPS because Render terminates TLS. The free Render database expires; see `docs/adr/007-deploy.md`.
