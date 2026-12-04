@@ -10,7 +10,7 @@ from datetime import timedelta
 from app import database
 from app.auth import hash_password
 from app.models import Craft, User, Visit, utcnow
-from tests.test_api import auth, craft_payload, login, register
+from tests.test_api import auth, craft_payload, create_published, login, register
 
 
 def _analytics(client, token):
@@ -57,12 +57,9 @@ def test_admin_sees_numbers_and_a_stranger_does_not(client):
     assert landing.status_code == 204, landing.text
 
     register(client, "newcomer@example.com", name="Newcomer")
-    published = client.post(
-        "/api/crafts",
-        json=craft_payload(title="Counted bowl"),
-        headers=auth(admin),
-    )
-    assert published.status_code == 201, published.text
+    # A published post needs a photo now. The count is still one new post.
+    published = create_published(client, admin, title="Counted bowl")
+    assert published.json()["status"] == "published"
     draft = client.post(
         "/api/crafts",
         json=craft_payload(title="Private draft", status="draft", description=""),
