@@ -237,6 +237,21 @@ async function loadCrafts() {
   renderGrid();
 }
 
+// One letter per craft family. styles.css paints .swatch.t, .ph-t, and the rest.
+function swatchKey(category) {
+  const known = {
+    textiles: "t",
+    pottery: "p",
+    carving: "c",
+    jewelry: "j",
+    painting: "n",
+    embroidery: "e",
+    metalwork: "m",
+  };
+  const name = String(category || "").trim().toLowerCase();
+  return known[name] || "other";
+}
+
 function photoHtml(craft, tall) {
   const height = tall ? Math.max((craft.card_height || 240) + 80, 360) : craft.card_height || 220;
   const alt = esc(craft.title) + (tall ? " — photo" : "");
@@ -245,7 +260,7 @@ function photoHtml(craft, tall) {
     img = '<img alt="' + alt + '" src="' + esc(craft.image_url) + '">';
   }
   return (
-    '<div class="ph" style="height:' + height + 'px">' +
+    '<div class="ph ph-' + swatchKey(craft.category) + '" style="height:' + height + 'px">' +
     img +
     '<div class="ic">▧</div><div class="pn">' + esc(craft.title) + (tall ? " — photo" : "") + "</div></div>"
   );
@@ -263,11 +278,15 @@ function renderGrid() {
         : '<button type="button" class="heart' + (craft.favorited ? " on" : "") + '" data-fav="' + craft.id + '" aria-label="Favorite">' +
           (craft.favorited ? "♥" : "♡") + "</button>";
       const badge = craft.status === "draft" ? '<span class="badge">Draft · only you can see this</span>' : "";
+      const category = craft.category ? '<div class="cat">' + esc(craft.category) + "</div>" : "";
+      const maker = craft.author_name ? esc(craft.author_name) + " · " : "";
       return (
         '<div class="card" tabindex="0" role="link" data-id="' + craft.id + '">' +
+        '<div class="swatch ' + swatchKey(craft.category) + '"></div>' +
         photoHtml(craft, false) +
-        '<div class="cb"><div class="ct">' + esc(craft.title) + "</div>" +
-        '<div class="loc"><i class="pin"></i>' + esc(craft.location_text || "Location not set") + "</div>" +
+        '<div class="cb">' + category +
+        '<div class="ct">' + esc(craft.title) + "</div>" +
+        '<div class="loc">' + maker + '<i class="pin"></i>' + esc(craft.location_text || "Location not set") + "</div>" +
         badge + heart + "</div></div>"
       );
     })
@@ -310,10 +329,12 @@ function fillDetail(craft, preview) {
     : "";
   // No place yet (a new draft, often). A solid pin would look like a real location.
   const placed = !!craft.location_text || (craft.latitude != null && craft.longitude != null);
+  const categoryLine = craft.category ? '<div class="cat">' + esc(craft.category) + "</div>" : "";
   $("det").innerHTML =
     '<button type="button" class="x" id="closeDet" aria-label="Close">×</button>' +
+    '<div class="swatch ' + swatchKey(craft.category) + '"></div>' +
     '<div class="det">' + photoHtml(craft, true) +
-    '<div class="info"><h1>' + esc(craft.title) + "</h1>" +
+    '<div class="info">' + categoryLine + '<h1>' + esc(craft.title) + "</h1>" +
     '<div class="by">Posted by ' + esc(craft.author_name || (me && me.display_name) || "") + "</div>" +
     draftHint +
     '<div class="kv"><b>Category</b>' + esc(craft.category || "—") + "</div>" +
