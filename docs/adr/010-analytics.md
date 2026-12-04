@@ -24,6 +24,8 @@ The graph is the last 30 UTC dates, oldest first, ending today. Each date is one
 
 The lines are an inline SVG drawn in `frontend/app.js`. The x position is the day index. The y position is the count divided by the tallest count. A legend under the graph names the three strokes (solid, dashed, dotted). There is no chart library and no script loaded from a CDN.
 
+The strokes use the Weft Museum variables already on the page. Visits are clay (`--clay`, the same colour as the summary bars). New users are sage (`--sage`). New published posts are walnut (`--walnut`). The legend reads those same variables, so the chart and the table stay one palette.
+
 The counter routes stay. Nothing in this feature reads `counter`.
 
 ## Why

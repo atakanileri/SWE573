@@ -51,6 +51,13 @@ Later tool commits are co-authored by `atakanileri`, not by `ahesteinternal`. I 
 - How it was validated and what I still have to do: I need to review this myself. Read `backend/app/routers/analytics.py` and `docs/adr/010-analytics.md`, run `pytest -v` from `backend/`, and log in as the demo admin to open **Traffic**. A second account must not see the menu item, and `GET /api/admin/analytics` as that account must be 403. I should confirm the numbers match what I just did (a new account, a published post, a draft that does not count). I have not changed the design after the tool wrote it.
 - Follow-up, same tool, still major generation: a per-day series on that same response, and an inline SVG of the three lines for the last 30 UTC days. Chart.js was not added. ADR 010 says why the SVG is the graph. I still need to read `drawTrafficChart` in `frontend/app.js` and check that a quiet day sits on zero.
 
+## UI refresh — Weft Museum
+
+- Tool: Cursor cloud agent. The style mockups were made by an AI assistant. I chose option C, Weft Museum, and asked for that look on the pages that were already there.
+- Task: issue #30. Restyle browse, the craft form, the post popup, login and register, the proposal and report pages, and the report popup. The look is in `frontend/styles.css` (variables and classes). `frontend/index.html` only gained the Google Fonts link and the small line under the title. `frontend/app.js` only gained a category stripe on the cards and the same stripe on the post popup. No new framework and no build step. Behavior and API calls stay the same. The location and map markup was not restructured, so a map change can merge on top.
+- Level of reliance: major generation. The mockups and the restyle were AI-generated.
+- How it was validated and what I still have to do: I selected the design. I still need to review the pages myself, including at phone width, and confirm the clicks are unchanged (search, chips, open a post, save a draft, publish, log in, report). Pytest does not look at CSS. I should run it before I merge.
+
 ## This documentation
 
 - Tool: Cursor coding agent.
