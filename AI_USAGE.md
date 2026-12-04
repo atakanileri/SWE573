@@ -43,6 +43,13 @@ Later tool commits are co-authored by `atakanileri`, not by `ahesteinternal`. I 
 - Level of reliance: high. The commit is authored by Cursor Agent. I did not see an `ahesteinternal` trailer on this commit.
 - How it was validated and what I changed: `pytest -v` on that commit, 30 November 2026, 39 passed. The tests are `backend/tests/test_reports.py` (report once, dismiss, hide, restore, delete, 403). Hiding reuses `crafts.status` (`hidden`) and resolving a report deletes the row, for the same `create_all` reason as the drafts and the tags. I also called the routes locally and copied the responses into `docs/api-examples.md`. The work was merged in pull request #22. When I checked the live site just after that, the admin routes were not listed yet.
 
+## Admin traffic numbers
+
+- Tool: Cursor cloud agent.
+- Task: issue #17, FR-22. An admin-only page with visits, new users, and new published posts (total, last 7 days, last 30 days). A new `visits` table, one row per page view, no IP address. The demo counter is left alone.
+- Level of reliance: major generation. The commit is authored by the cloud agent. The route, the page, the tests, and ADR 010 were produced by the tool.
+- How it was validated and what I still have to do: I need to review this myself. Read `backend/app/routers/analytics.py` and `docs/adr/010-analytics.md`, run `pytest -v` from `backend/`, and log in as the demo admin to open **Traffic**. A second account must not see the menu item, and `GET /api/admin/analytics` as that account must be 403. I should confirm the numbers match what I just did (a new account, a published post, a draft that does not count). I have not changed the design after the tool wrote it.
+
 ## This documentation
 
 - Tool: Cursor coding agent.
@@ -54,5 +61,5 @@ Later tool commits are co-authored by `atakanileri`, not by `ahesteinternal`. I 
 
 - Tool: Cursor cloud agent.
 - Task: issue #28. On a published post, two flat lists. A story is a logged-in user's own experience with the same craft or a similar one. A comment is an ordinary note. Neither one is the author's backstory, and neither one has replies. New tables `craft_stories` and `craft_comments`, so `create_all` creates them. The writer can delete their own entry. An admin can delete any.
-- Level of reliance: major generation. The cloud agent wrote the routes, the section on the post page, the tests, ADR 010, and this note.
-- How it was validated and what I changed: I review this before merging. The tests I expect to walk are `backend/tests/test_stories_comments.py`: create, list newest first, delete my own, cannot delete someone else's, an admin can delete, a missing token is 401, empty text is 422. The backstory field is not written by these routes. The reason for two new tables is ADR 010. Where I disagree with the agent after that review, I change the code and I say so here.
+- Level of reliance: major generation. The cloud agent wrote the routes, the section on the post page, the tests, the ADR, and this note.
+- How it was validated and what I changed: I review this before merging. The tests I expect to walk are `backend/tests/test_stories_comments.py`: create, list newest first, delete my own, cannot delete someone else's, an admin can delete, a missing token is 401, empty text is 422. The backstory field is not written by these routes. The reason for two new tables is ADR 011. Analytics already uses ADR 010. Where I disagree with the agent after that review, I change the code and I say so here.

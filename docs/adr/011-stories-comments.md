@@ -1,4 +1,4 @@
-# ADR 010 — Stories and comments
+# ADR 011 — Stories and comments
 
 Status: accepted (December 2026).
 

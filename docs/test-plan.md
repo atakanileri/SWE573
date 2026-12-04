@@ -55,7 +55,7 @@ I kept the tests on the API. There is no browser runner, so these are not checke
 - The preview button. It only opens the popup with what is typed (`frontend/app.js`).
 - Layout on a phone. The CSS has two breakpoints. I have not written a test for that, and I have not recorded a phone pass in the user tests below.
 - Accessibility beyond what happens to be in the HTML (labels, some alt text).
-- Image resizing, analytics, a real map, and password-reset email. Those are not built, so there is nothing to pass. Report review is built and is covered by `test_reports.py`.
+- Image resizing, a real map, and password-reset email. Those are not built, so there is nothing to pass. Report review is covered by `test_reports.py`. Admin traffic numbers are covered by `test_analytics.py`.
 - That a stored password is the hash and not the plain text. Login rejects a wrong password, and the register response does not contain `password_hash`. The hash function itself is in `backend/app/auth.py` and described in ADR 003.
 - A second click through Postgres. `test_render_postgres_url_names_the_driver` only checks that a Render-style URL is rewritten. The tests themselves use SQLite. The live site is the Postgres run. See below.
 

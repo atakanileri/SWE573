@@ -21,7 +21,9 @@ The API is split by topic under `backend/app/routers/`:
 - `crafts.py` — the feed, one post, create, update, delete, favorite, report
 - `contributions.py` — stories and comments on a published post
 - `proposals.py` — propose a tag or category, approve, reject
-- `counter.py` — the orange button that proves a click reached the database
+- `moderation.py` — the admin report queue, hide, restore, delete
+- `analytics.py` — one visit row, and the admin traffic numbers
+- `counter.py` — the old demo endpoint that proves a request reached the database
 - `health.py` — `GET /health`
 
 SQLAlchemy sits between those routes and the database (`backend/app/database.py`, `backend/app/models.py`). Pydantic models in `schemas.py` are the JSON that `/docs` shows. A craft response has `author_name`. It does not have the author's email.
@@ -30,7 +32,7 @@ Docker is the way to start that one process. Compose is a single service and a S
 
 ## Data model
 
-The tables are `users`, `sessions`, `crafts`, `favorites`, `reports`, `craft_stories`, `craft_comments`, `vocabulary`, `admins`, and `counter`. The picture is in [the data model diagram](diagrams/data-model.md).
+The tables are `users`, `sessions`, `crafts`, `favorites`, `reports`, `craft_stories`, `craft_comments`, `vocabulary`, `admins`, `visits`, and `counter`. The picture is in [the data model diagram](diagrams/data-model.md).
 
 A person has an email, a display name, and a password hash. `email_verified` is a column so login has a flag to check. Register sets it to true immediately. There is no mail server. ADR 003 describes that stub.
 
@@ -75,13 +77,17 @@ On a published post, a logged-in person can add a story or a comment. A story is
 
 The rows live in `craft_stories` and `craft_comments`. Each row is `craft_id`, `author_id`, `body`, and `created_at`. There is no parent id, so neither list has replies. The lists are newest first. The person who wrote a row can delete it. An admin can delete any. A draft does not take stories or comments.
 
-These are new tables on purpose. `create_all` creates a table that is missing. It would not add a column on `crafts` on the Render database. ADR 010 is the note for issue #28. The routes are in `backend/app/routers/contributions.py`.
+These are new tables on purpose. `create_all` creates a table that is missing. It would not add a column on `crafts` on the Render database. ADR 011 is the note for issue #28. The routes are in `backend/app/routers/contributions.py`.
+
+### Visits are a new table
+
+A visit is a row in `visits`: a short page name and `created_at`. There is no IP address and no user id. `POST /api/visits` writes the row and does not need a login. `GET /api/admin/analytics` is admin only and returns visits, new users, and new published posts, each as a total plus the last 7 days and the last 30 days. Drafts and hidden posts are not counted. The `counter` table is not read. ADR 010 is the note for issue #17.
 
 ## Why features add a table or reuse a field
 
 Startup creates tables with SQLAlchemy `create_all`. That creates a table that is missing. It does not add a column to a table that already exists. The live site is Render Postgres, and that database already has `users` and `crafts` from the first deploy.
 
-So a new column, such as a `role` on `users` or a new flag on `crafts`, would show up in a fresh SQLite file and would stay missing on the deployed database until someone dropped it. The rule for this release is: a new idea is a new table, or it reuses a column that is already there. Drafts reused `status`. Tags and the admin flag are new tables. `constants.py` is only the starter list copied into `vocabulary` when a name is missing. The same startup step makes sure the demo account has an `admins` row, including when the sample crafts are not inserted again.
+So a new column, such as a `role` on `users` or a new flag on `crafts`, would show up in a fresh SQLite file and would stay missing on the deployed database until someone dropped it. The rule for this release is: a new idea is a new table, or it reuses a column that is already there. Drafts reused `status`. Tags, the admin flag, visits, stories, and comments are new tables. `constants.py` is only the starter list copied into `vocabulary` when a name is missing. The same startup step makes sure the demo account has an `admins` row, including when the sample crafts are not inserted again.
 
 `database.py` says the same thing at the top of the file. ADR 007 is where the deploy decision is written, including the choice not to add Alembic yet. Deleting the local file, or the Render database, is how a real column change would be applied while the data is still sample data.
 
@@ -94,7 +100,6 @@ So a new column, such as a `role` on `users` or a new flag on `crafts`, would sh
 These are still requirements, and they are not in this design as built features:
 
 - A real map. The post page draws the mockup's grey grid and a pin. Issue #18.
-- Traffic numbers. Issue #17. The counter table is a demo button, not analytics.
 - Email verification and password reset. ADR 003.
 - A required photo upload. The column is a URL.
 - Scheduled database backups. ADR 006 and ADR 007.

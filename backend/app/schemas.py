@@ -19,6 +19,32 @@ class CounterOut(BaseModel):
     count: int
 
 
+class VisitIn(BaseModel):
+    """A page name for one visit. The route only keeps a short known name."""
+
+    path: str = Field(default="page", max_length=40)
+
+
+class CountWindow(BaseModel):
+    """How many rows exist in all, in the last 7 days, and in the last 30."""
+
+    total: int
+    last_7_days: int
+    last_30_days: int
+
+
+class AnalyticsOut(BaseModel):
+    """Traffic numbers for the admin page.
+
+    `new_posts` counts crafts whose status is published. Drafts and hidden
+    posts are left out. Visits are rows in `visits`, not the demo counter.
+    """
+
+    visits: CountWindow
+    new_users: CountWindow
+    new_posts: CountWindow
+
+
 class UserOut(BaseModel):
     id: int
     email: str
