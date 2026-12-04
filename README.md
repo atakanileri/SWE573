@@ -118,7 +118,7 @@ In Swagger at `/docs`, the same steps are the craft routes. Click **Authorize** 
 
 Log in as `atakan@example.com` / `password`. Open the account menu and click **Traffic**.
 
-The table shows visits, new users, and new published posts. Each row has a total, the last 7 days, and the last 30 days. Opening Browse, a post, or this page writes one visit. A second account does not see **Traffic**. Calling `GET /api/admin/analytics` without the admin token is 401 with no token and 403 for a normal account.
+The table shows visits, new users, and new published posts. Each row has a total, the last 7 days, and the last 30 days. Above the table, three lines show the same counts for each of the last 30 UTC days, including days that are zero. Opening Browse, a post, or this page writes one visit. A second account does not see **Traffic**. Calling `GET /api/admin/analytics` without the admin token is 401 with no token and 403 for a normal account.
 
 In Swagger at `/docs`, the same routes are under **analytics**: `POST /api/visits` (no login) and `GET /api/admin/analytics` (Authorize with the admin token). The counter routes are a separate demo. They are not these numbers.
 

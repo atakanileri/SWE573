@@ -49,6 +49,7 @@ Later tool commits are co-authored by `atakanileri`, not by `ahesteinternal`. I 
 - Task: issue #17, FR-22. An admin-only page with visits, new users, and new published posts (total, last 7 days, last 30 days). A new `visits` table, one row per page view, no IP address. The demo counter is left alone.
 - Level of reliance: major generation. The commit is authored by the cloud agent. The route, the page, the tests, and ADR 010 were produced by the tool.
 - How it was validated and what I still have to do: I need to review this myself. Read `backend/app/routers/analytics.py` and `docs/adr/010-analytics.md`, run `pytest -v` from `backend/`, and log in as the demo admin to open **Traffic**. A second account must not see the menu item, and `GET /api/admin/analytics` as that account must be 403. I should confirm the numbers match what I just did (a new account, a published post, a draft that does not count). I have not changed the design after the tool wrote it.
+- Follow-up, same tool, still major generation: a per-day series on that same response, and an inline SVG of the three lines for the last 30 UTC days. Chart.js was not added. ADR 010 says why the SVG is the graph. I still need to read `drawTrafficChart` in `frontend/app.js` and check that a quiet day sits on zero.
 
 ## Craft photos
 

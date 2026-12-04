@@ -810,8 +810,8 @@ main.form h2 {
   .card, .chip, .b, .navlink { transition: none; }
 }
 
-/* Admin traffic. A table and a bar made from a width. No chart library.
-   Same markup as the analytics page. Colours come from the museum variables. */
+/* Admin traffic. The table and bars are the museum styles.
+   The chart uses the same variables: clay, sage, walnut. */
 .analytics {
   width: 100%;
   margin-top: 8px;
@@ -848,6 +848,31 @@ main.form h2 {
   background: var(--clay);
 }
 
+.chart { max-width: 100%; margin-top: 4px; }
+.chart svg { display: block; width: 100%; height: auto; }
+.chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin: 8px 0 16px;
+  padding: 0;
+  color: var(--ink);
+  font-size: 13px;
+  list-style: none;
+}
+.chart-key {
+  display: inline-block;
+  width: 22px;
+  height: 0;
+  margin-right: 6px;
+  border-top-width: 3px;
+  border-top-style: solid;
+  vertical-align: middle;
+}
+.chart-key.visits { border-top-color: var(--clay); }
+.chart-key.users { border-top-color: var(--sage); border-top-style: dashed; }
+.chart-key.posts { border-top-color: var(--walnut); border-top-style: dotted; }
+
 /* Narrow screens — two columns, then one. Same breakpoints as before. */
 
 @media (max-width: 1000px) {
@@ -858,7 +883,11 @@ main.form h2 {
 
 @media (max-width: 640px) {
   header { padding: 22px 16px 12px; }
-  .logo { font-size: 26px; }
+  header, nav, .logo, .um, main, main.form, .grid, .top, .chart {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .logo { font-size: 26px; overflow-wrap: anywhere; }
   nav { width: 100%; }
 
   .top, h2.sec, .grid { padding-left: 16px; padding-right: 16px; }
@@ -880,8 +909,9 @@ main.form h2 {
   select,
   textarea { font-size: 16px; }
 
-  .analytics th, .analytics td { padding: 8px 6px; }
-  .abar-track { max-width: 72px; }
+  .analytics { table-layout: fixed; }
+  .analytics th, .analytics td { padding: 8px 6px; overflow-wrap: anywhere; }
+  .abar-track { max-width: 100%; }
   .propose { flex-wrap: wrap; }
   .actions { align-items: stretch; }
   .actions > div { display: flex; flex-direction: column; gap: 8px; }

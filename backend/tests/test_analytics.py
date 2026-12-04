@@ -5,7 +5,7 @@ published posts. A normal account gets 403. No token gets 401. The demo
 counter is a different table and does not change these numbers.
 """
 
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
 
 from app import database
 from app.auth import hash_password
@@ -35,6 +35,7 @@ def test_admin_sees_numbers_and_a_stranger_does_not(client):
     assert page.status_code == 200
     assert 'id="vAnalytics"' in page.text
     assert 'id="mAnalytics" class="hide"' in page.text
+    assert 'id="analyticsChart"' in page.text
 
     before = _analytics(client, admin)
     assert before["visits"] == {"total": 0, "last_7_days": 0, "last_30_days": 0}
@@ -150,3 +151,97 @@ def test_windows_skip_old_rows_and_skip_unpublished_posts(client):
     assert after["new_posts"]["total"] == before["new_posts"]["total"] + 2
     assert after["new_posts"]["last_7_days"] == before["new_posts"]["last_7_days"]
     assert after["new_posts"]["last_30_days"] == before["new_posts"]["last_30_days"] + 1
+
+
+def _noon(day):
+    return datetime(day.year, day.month, day.day, 12, tzinfo=timezone.utc)
+
+
+def test_daily_series_includes_quiet_days_and_is_admin_only(client):
+    admin = login(client)
+    reader, _reader = register(client, "reader@example.com", name="Reader")
+    me = client.get("/api/auth/me", headers=auth(admin))
+    assert me.status_code == 200, me.text
+    author_id = me.json()["id"]
+
+    missing = client.get("/api/admin/analytics")
+    assert missing.status_code == 401
+    assert "days" not in missing.json()
+
+    forbidden = client.get("/api/admin/analytics", headers=auth(reader))
+    assert forbidden.status_code == 403
+    assert "days" not in forbidden.json()
+
+    before = _analytics(client, admin)
+    days = before["days"]
+    assert len(days) == 30
+    today = utcnow().date()
+    assert days[0]["date"] == (today - timedelta(days=29)).isoformat()
+    assert days[-1]["date"] == today.isoformat()
+    for index in range(1, 30):
+        previous = datetime.fromisoformat(days[index - 1]["date"]).date()
+        current = datetime.fromisoformat(days[index]["date"]).date()
+        assert current - previous == timedelta(days=1)
+
+    by_date = {row["date"]: row for row in days}
+    quiet = (today - timedelta(days=20)).isoformat()
+    assert by_date[quiet] == {"date": quiet, "visits": 0, "new_users": 0, "new_posts": 0}
+
+    target = today - timedelta(days=15)
+    outside = today - timedelta(days=40)
+    db = database.SessionLocal()
+    try:
+        stamp = _noon(target)
+        db.add(Visit(path="browse", created_at=stamp))
+        db.add(Visit(path="post", created_at=stamp))
+        db.add(Visit(path="page", created_at=_noon(outside)))
+        db.add(
+            User(
+                email="chart@example.com",
+                display_name="Chart",
+                password_hash=hash_password("secret123"),
+                email_verified=True,
+                created_at=stamp,
+            )
+        )
+        db.add(
+            Craft(
+                author_id=author_id,
+                title="Counted that day",
+                status="published",
+                created_at=stamp,
+            )
+        )
+        db.add(
+            Craft(
+                author_id=author_id,
+                title="Draft that day",
+                status="draft",
+                created_at=stamp,
+            )
+        )
+        db.add(
+            Craft(
+                author_id=author_id,
+                title="Hidden that day",
+                status="hidden",
+                created_at=stamp,
+            )
+        )
+        db.commit()
+    finally:
+        db.close()
+
+    after = _analytics(client, admin)
+    assert len(after["days"]) == 30
+    after_by_date = {row["date"]: row for row in after["days"]}
+    assert outside.isoformat() not in after_by_date
+    row = after_by_date[target.isoformat()]
+    earlier = by_date[target.isoformat()]
+    assert row["visits"] == earlier["visits"] + 2
+    assert row["new_users"] == earlier["new_users"] + 1
+    assert row["new_posts"] == earlier["new_posts"] + 1
+    assert after_by_date[quiet] == by_date[quiet]
+    assert sum(item["visits"] for item in after["days"]) == sum(
+        item["visits"] for item in days
+    ) + 2
