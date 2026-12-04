@@ -40,6 +40,7 @@ Users need an account to see content on the site. This was decided in `stakehold
 | FR-09 | Posters can see a list of their own posts and drafts. | Should |
 | FR-10 | Posters can edit or delete their own posts. | Should |
 | FR-23 | Posters must add at least one photo of the craft before publishing. | Must |
+| FR-27 | A published post records size as height and width, or a diameter, with a unit chosen from cm, mm, m, and inch. Depth may be empty. A pattern description and a YouTube link are optional. A YouTube link must be a youtube.com or youtu.be video, and a valid one is shown on the post. | Must |
 
 ### Drafts
 
@@ -125,6 +126,8 @@ FR-23 is still a Must, and it is now implemented (issue #25, ADR 011). Publishin
 Report review (FR-20 and FR-21) did not change the wording here either. The implementation reuses `crafts.status` (`hidden`) and deletes a report row when it is resolved, because `create_all` will not add a column on the live database. That decision is ADR 009, merged in pull request #22.
 
 Stories and comments (FR-24, FR-25, FR-26) are issue #28. They are two new tables, `craft_stories` and `craft_comments`, because `create_all` creates a missing table and does not add a column. The author's backstory stays the required field on the craft (FR-06). A story is a logged-in user's own experience with the same or a similar craft, and the post's author can add one too. Comments are a second list. Neither list has replies. ADR 012 records that. Photos are ADR 011.
+
+FR-27 is the structured size from issue #26. FR-24, FR-25, and FR-26 are already stories and comments, so this one is the next number. Height and width, or a diameter, plus a unit (`cm`, `mm`, `m`, or `inch`) are required to publish, and so is a photo (FR-23). Depth may be left empty, which is how a flat piece such as a kilim is published. Zero is not treated as "empty". An optional pattern description is stored and shown. An optional YouTube link is stored only when it is a youtube.com or youtu.be video link, and the post page embeds that video. These values are a new `craft_details` table, one row per post, because `create_all` will not add columns to the existing `crafts` table. The old `dimensions` text column stays. New posts also write a short line there (for example `120 × 180 cm`) so search and older posts still have a text size. The note is `docs/adr/013-craft-details.md`.
 
 ### FR-22 status
 

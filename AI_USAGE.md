@@ -43,6 +43,13 @@ Later tool commits are co-authored by `atakanileri`, not by `ahesteinternal`. I 
 - Level of reliance: high. The commit is authored by Cursor Agent. I did not see an `ahesteinternal` trailer on this commit.
 - How it was validated and what I changed: `pytest -v` on that commit, 30 November 2026, 39 passed. The tests are `backend/tests/test_reports.py` (report once, dismiss, hide, restore, delete, 403). Hiding reuses `crafts.status` (`hidden`) and resolving a report deletes the row, for the same `create_all` reason as the drafts and the tags. I also called the routes locally and copied the responses into `docs/api-examples.md`. The work was merged in pull request #22. When I checked the live site just after that, the admin routes were not listed yet.
 
+## Structured dimensions, pattern, and a YouTube link
+
+- Tool: Cursor cloud agent.
+- Task: issue #26, FR-27. Replace the free-text dimensions field with height, width, depth, an optional diameter, and a unit dropdown (`cm`, `mm`, `m`, `inch`). Add an optional pattern description and an optional YouTube link. Store the new values in a `craft_details` table. ADR 013. Stories and comments already use FR-24, FR-25, and FR-26, and analytics is ADR 010, so this note is the next number.
+- Level of reliance: major generation. The cloud agent wrote the model, the checks, the form, the post page, the tests, and the ADR.
+- How it was validated and what I changed: `backend/tests/test_craft_details.py` covers a flat publish with no depth, a diameter-only publish, a rejected unit, a valid and an invalid YouTube link, and a saved pattern. Publishing in those tests saves a draft, uploads one photo, then publishes, because a photo is also required. I review this before I rely on it. I read the publish rule in ADR 013 against the form, and I try one flat kilim, one round piece, a bad unit, and a bad YouTube link on the running site. The old sample posts should still show their text size.
+
 ## Admin traffic numbers
 
 - Tool: Cursor cloud agent.
