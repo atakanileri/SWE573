@@ -35,6 +35,9 @@ The map's pin-or-area choice is a row in craft_locations, not new
 columns on crafts. create_all creates that table on a database that
 already has crafts. The center stays in the latitude and longitude
 columns that were already there. See docs/adr/014-map.md.
+Parts of one craft are a new craft_parts table, one row per part
+(name, material, color, a short detail). A craft with no rows there
+is a single piece. See docs/adr/015-multipart-crafts.md.
 """
 
 import logging

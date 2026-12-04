@@ -29,6 +29,7 @@ from app.models import (
     Report,
     User,
 )
+from app.parts import delete_parts
 from app.schemas import AdminReportOut, ModeratedCraftOut
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
@@ -211,6 +212,7 @@ def delete_any_craft(
     db.query(CraftImage).filter(CraftImage.craft_id == craft.id).delete()
     db.query(CraftStory).filter(CraftStory.craft_id == craft.id).delete()
     db.query(CraftComment).filter(CraftComment.craft_id == craft.id).delete()
+    delete_parts(db, craft.id)
     db.delete(craft)
     db.commit()
     return Response(status_code=204)

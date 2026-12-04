@@ -49,8 +49,9 @@ As a Poster, I want to share a craft with all its details, so that others can le
 - I upload at least one photo of the craft.
 - I can preview the post before publishing it.
 - I can't publish without a location. Once published, other logged-in users can see the post.
+- I can add parts of the craft. Each part has a name, a material, a color, and a short detail. I can remove a part. If the craft is one piece, I leave the list empty.
 
-Related: FR-05, FR-06, FR-07, FR-08, FR-16, FR-23
+Related: FR-05, FR-06, FR-07, FR-08, FR-16, FR-23, FR-28
 
 ## US-06 — Save a craft as a draft
 

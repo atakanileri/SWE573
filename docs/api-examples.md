@@ -278,3 +278,20 @@ Someone else reading it gets:
 `latitude` and `longitude` are the exact pin, and they are empty here. The page draws the circle from the circle fields and does not drop a marker. The center is still in those circle fields, because a circle has to have one. That limit is ADR 014.
 
 A radius of 0 or 51 is a 422. So is a pin that includes a radius, and an area with no center. An empty `location_text` on a publish is still a 422 even when the pin is set.
+
+## 6. Parts of a craft — `parts` on the craft
+
+Issue #27. A craft can list its pieces. The field is `parts`, on `POST /api/crafts` and `PUT /api/crafts/{id}`, and it comes back on `GET`. Leaving it out, or sending `[]`, means the craft has no extra parts and still publishes the same way. Publishing still needs a photo and a size (height and width, or a diameter, with a unit). Parts do not replace that.
+
+Each item:
+
+```json
+{
+  "name": "Rim",
+  "material": "clay",
+  "color": "terracotta",
+  "details": "The lip of the bowl."
+}
+```
+
+The name is required. The other three can be empty. At most 12 parts. A save replaces the whole list, in the order sent. A blank name is 422, and that rejection does not wipe parts already stored. The rows are in `craft_parts`, not a new column on `crafts`. ADR 015.

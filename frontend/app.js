@@ -799,6 +799,7 @@ function fillDetail(craft, preview) {
     videoHtml(craft) +
     '<div class="kv"><b>Colors</b>' + esc(craft.colors || "—") + "</div>" +
     '<div class="kv"><b>Tools</b>' + esc(craft.tools || "—") + "</div>" +
+    Parts.html(craft) +
     '<div class="para"><b>Backstory</b>' + esc(craft.backstory || "—") + "</div>" +
     note +
     mapBox +
@@ -1221,6 +1222,7 @@ async function openForm(craft) {
     $("formHeading").textContent = craft.status === "draft" ? "Edit draft" : "Edit craft";
     $("draftNote").textContent = craft.status === "draft" ? "Editing a draft" : "Editing your post";
     await loadFormPhotos(craft);
+    Parts.fill(craft.parts || []);
   } else {
     editingId = null;
     editingStatus = null;
@@ -1237,6 +1239,7 @@ async function openForm(craft) {
     $("draftNote").textContent = "Not saved yet";
     chooseLocationMode("pin");
     setRadius(10);
+    Parts.clear();
   }
   $("proposeCat").value = "";
   $("proposeTag").value = "";
@@ -1289,6 +1292,7 @@ function readForm(status) {
     longitude: lng,
     location_mode: mode,
     radius_km: mode === "area" ? radiusKm() : null,
+    parts: Parts.read(),
     status: status,
   };
 }
@@ -1312,6 +1316,7 @@ function highlight(status, body) {
     ["fTools", !publish || !!body.tools],
     ["fBack", !publish || !!body.backstory],
     ["fLoc", !publish || !!body.location_text],
+    ["fParts", (body.parts || []).every(function (part) { return part.name; })],
   ];
   const dimError = document.querySelector("#fDim .errmsg");
   const badNumber = [body.height, body.width, body.depth, body.diameter].some(function (n) {
@@ -1456,6 +1461,7 @@ function preview() {
       tools: body.tools,
       backstory: body.backstory,
       note: body.note,
+      parts: body.parts,
       location_text: body.location_text,
       location_mode: body.location_mode,
       radius_km: body.radius_km,

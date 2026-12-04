@@ -86,6 +86,13 @@ Later tool commits are co-authored by `atakanileri`, not by `ahesteinternal`. I 
 - Level of reliance: high for the first draft of the prose. The facts are taken from the repo, the issues, pull requests #7, #20 and #21, the ADRs, a local `pytest -v` run, local calls to the API, and HTTP calls to the live site. The tool was not asked to invent a test count or an example body.
 - How it was validated and what I still have to do: the pass count in `docs/test-results.txt` is the pytest transcript. The three API examples are responses from a local run. The deployment check in the test plan is what the live host returned on 30 November 2026. Before I submit, I need to read this, put my name in, run the user-test script and fill the Result column, replace the reflection in `reports/milestone_review_m2.md`, and add the demo video link.
 
+## Multipart crafts
+
+- Tool: Cursor cloud agent.
+- Task: issue #27, FR-28. A poster can add and remove parts on the craft form. Each part has a name, a material, a color, and a short detail. The parts show on the post page. A craft with no parts still publishes. The rows are a new `craft_parts` table, because `create_all` does not add a column. ADR 015. ADR 016 is left for category-specific fields, so the form block is its own section and the list code is `frontend/parts.js`.
+- Level of reliance: major generation. The cloud agent wrote the table, the save path, the form, the tests, the ADR, and this note.
+- How it was validated and what I changed: I review this before merging. I read ADR 015 against the `create_all` limit (a new table, not a new column on `crafts` or on `craft_details`). I run `pytest -v` from `backend/` and expect `backend/tests/test_parts.py` to pass with the rest of the suite. Those tests publish with a photo and a size (height and width, plus a unit), because a published post needs both (FR-23, FR-27). I log in, add two parts, remove one, publish, and check the post page. A craft with the parts section left empty still publishes. I do not treat the generated code as correct until those checks pass.
+
 ## Stories and comments on a post
 
 - Tool: Cursor cloud agent.

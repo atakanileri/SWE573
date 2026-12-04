@@ -76,6 +76,8 @@ app = FastAPI(
         "A published size is height and width, or a diameter, with a unit "
         "(cm, mm, m, or inch). Depth may be empty. An optional YouTube link "
         "has to be a youtube.com or youtu.be video. "
+        "A craft can list optional parts (name, material, color, and a short "
+        "detail). A craft with no parts still publishes. "
         "A published post can be reported. An admin lists those reports and "
         "can dismiss one, or hide the post and later restore or delete it. "
         "On a published post, any logged-in user can add a story (their own "
