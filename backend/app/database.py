@@ -22,6 +22,10 @@ Resolving it deletes the row. See docs/adr/009-reports.md.
 Structured size, a pattern, and a YouTube link are a new craft_details
 table, one row per craft. They are not new columns on crafts. The old
 dimensions text column stays. See docs/adr/013-craft-details.md.
+Optional answers that depend on the category (technique, fiber, and so
+on) are a new craft_category_fields table, one row per filled answer.
+They are not new columns on crafts or on craft_details. See
+docs/adr/016-category-fields.md.
 Stories and comments are new tables (`craft_stories`, `craft_comments`),
 so create_all creates them. They are not columns on crafts, and they are
 not the backstory field. See docs/adr/012-stories-comments.md.

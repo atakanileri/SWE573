@@ -101,8 +101,15 @@
         </div>
       </div>
 
+      <!-- Category-specific fields (issue #29, ADR 016).
+           category-fields.js fills this when a category is picked.
+           Kept out of the size section so that section can stay the size,
+           pattern, and video work. -->
+      <section id="categoryFields" class="cat-fields hide"></section>
+
       <!-- Size, pattern, and video stay in this section so a later change
-           can add parts of a craft, or fields that depend on the category. -->
+           can add parts of a craft beside it. Category fields are the
+           section above, not more inputs in this one. -->
       <section class="craft-details" id="craftDetails">
         <h2>Size, pattern, and video</h2>
         <div class="f" id="fDim">
@@ -320,5 +327,6 @@
   <div class="toast" id="toast" role="status"></div>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
   <script src="/app.js"></script>
+  <script src="/category-fields.js"></script>
 </body>
 </html>

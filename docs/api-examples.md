@@ -278,3 +278,34 @@ Someone else reading it gets:
 `latitude` and `longitude` are the exact pin, and they are empty here. The page draws the circle from the circle fields and does not drop a marker. The center is still in those circle fields, because a circle has to have one. That limit is ADR 014.
 
 A radius of 0 or 51 is a 422. So is a pin that includes a radius, and an area with no center. An empty `location_text` on a publish is still a 422 even when the pin is set.
+
+## 6. Category fields — optional on `POST /api/crafts`
+
+Issue #29, FR-29. `category_fields` is an object. The keys are the names from `GET /api/category-fields` for the category on the post. A value is one of the options, or up to 80 characters when the person picked Other. Leaving the object out is fine. A published post does not require these answers. ADR 016.
+
+A textile post can send:
+
+```json
+{
+  "category": "Textiles",
+  "category_fields": {
+    "technique": "Kilim weaving",
+    "fiber": "camel hair",
+    "motif_name": "Eli belinde"
+  }
+}
+```
+
+The response lists only the filled answers, with labels:
+
+```json
+{
+  "category_fields": [
+    {"key": "technique", "label": "Technique", "value": "Kilim weaving"},
+    {"key": "fiber", "label": "Fiber", "value": "camel hair"},
+    {"key": "motif_name", "label": "Motif name", "value": "Eli belinde"}
+  ]
+}
+```
+
+`fiber` here is not in the dropdown, so it is the text from Other. Sending `"technique": "Other"` stores nothing for that key. A key such as `clay_type` on a Textiles post is a 422. The checks are in `backend/tests/test_category_fields.py`.
