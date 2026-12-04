@@ -9,7 +9,7 @@ Categories and tags live in `vocabulary`. Who is an admin lives in
 
 from datetime import datetime
 
-from sqlalchemy import DateTime, Float, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy import DateTime, Float, ForeignKey, Integer, LargeBinary, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.types import JSON
 
@@ -81,6 +81,30 @@ class Craft(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
     author: Mapped[User] = relationship(back_populates="crafts")
+    images: Mapped[list["CraftImage"]] = relationship(back_populates="craft")
+
+
+class CraftImage(Base):
+    """One uploaded photo.
+
+    The bytes are in this table (BYTEA on Postgres, a BLOB on SQLite), not
+    on the web server's disk. Render wipes that disk on redeploy, and
+    create_all will create a new table but will not add a column to
+    `crafts`, which is already there. position 0 is the cover. The old
+    `crafts.image_url` column stays for posts that only have a link.
+    See docs/adr/011-craft-images.md.
+    """
+
+    __tablename__ = "craft_images"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    craft_id: Mapped[int] = mapped_column(ForeignKey("crafts.id"), index=True)
+    position: Mapped[int] = mapped_column(Integer, default=0)
+    content_type: Mapped[str] = mapped_column(String(40))
+    data: Mapped[bytes] = mapped_column(LargeBinary)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+    craft: Mapped[Craft] = relationship(back_populates="images")
 
 
 class Favorite(Base):

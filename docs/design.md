@@ -19,6 +19,7 @@ The API is split by topic under `backend/app/routers/`:
 
 - `auth_routes.py` — register, login, logout, who am I
 - `crafts.py` — the feed, one post, create, update, delete, favorite, report
+- `images.py` — upload, serve, reorder, and delete craft photos
 - `contributions.py` — stories and comments on a published post
 - `proposals.py` — propose a tag or category, approve, reject
 - `moderation.py` — the admin report queue, hide, restore, delete
@@ -32,7 +33,7 @@ Docker is the way to start that one process. Compose is a single service and a S
 
 ## Data model
 
-The tables are `users`, `sessions`, `crafts`, `favorites`, `reports`, `craft_stories`, `craft_comments`, `vocabulary`, `admins`, `visits`, and `counter`. The picture is in [the data model diagram](diagrams/data-model.md).
+The tables are `users`, `sessions`, `crafts`, `favorites`, `reports`, `craft_images`, `craft_stories`, `craft_comments`, `vocabulary`, `admins`, `visits`, and `counter`. The picture is in [the data model diagram](diagrams/data-model.md).
 
 A person has an email, a display name, and a password hash. `email_verified` is a column so login has a flag to check. Register sets it to true immediately. There is no mail server. ADR 003 describes that stub.
 
@@ -71,13 +72,17 @@ Who is an admin is a row in `admins`, one per user. The demo account gets that r
 
 ADR 008 is the note for issue #15.
 
+### Photos are a new table
+
+A published post needs at least one uploaded photo. The bytes live in `craft_images` (`position` 0 is the cover), not on the web server's disk. A post holds at most seven, each jpeg, png, or webp and at most 2 MB. `image_url` stays as a fallback when a post has no upload. The routes are in `backend/app/routers/images.py`. ADR 011 is the note for issue #25.
+
 ### Stories and comments are two new tables
 
 On a published post, a logged-in person can add a story or a comment. A story is their own experience with that craft, or a similar one. A comment is an ordinary note. The author's backstory stays the `backstory` column on `crafts`. It is still required to publish, and these routes do not write it.
 
 The rows live in `craft_stories` and `craft_comments`. Each row is `craft_id`, `author_id`, `body`, and `created_at`. There is no parent id, so neither list has replies. The lists are newest first. The person who wrote a row can delete it. An admin can delete any. A draft does not take stories or comments.
 
-These are new tables on purpose. `create_all` creates a table that is missing. It would not add a column on `crafts` on the Render database. ADR 011 is the note for issue #28. The routes are in `backend/app/routers/contributions.py`.
+These are new tables on purpose. `create_all` creates a table that is missing. It would not add a column on `crafts` on the Render database. ADR 012 is the note for issue #28. The routes are in `backend/app/routers/contributions.py`.
 
 ### Visits are a new table
 
@@ -87,13 +92,13 @@ A visit is a row in `visits`: a short page name and `created_at`. There is no IP
 
 Startup creates tables with SQLAlchemy `create_all`. That creates a table that is missing. It does not add a column to a table that already exists. The live site is Render Postgres, and that database already has `users` and `crafts` from the first deploy.
 
-So a new column, such as a `role` on `users` or a new flag on `crafts`, would show up in a fresh SQLite file and would stay missing on the deployed database until someone dropped it. The rule for this release is: a new idea is a new table, or it reuses a column that is already there. Drafts reused `status`. Tags, the admin flag, visits, stories, and comments are new tables. `constants.py` is only the starter list copied into `vocabulary` when a name is missing. The same startup step makes sure the demo account has an `admins` row, including when the sample crafts are not inserted again.
+So a new column, such as a `role` on `users` or a new flag on `crafts`, would show up in a fresh SQLite file and would stay missing on the deployed database until someone dropped it. The rule for this release is: a new idea is a new table, or it reuses a column that is already there. Drafts reused `status`. Tags, the admin flag, visits, photos, stories, and comments are new tables. `constants.py` is only the starter list copied into `vocabulary` when a name is missing. The same startup step makes sure the demo account has an `admins` row, including when the sample crafts are not inserted again.
 
 `database.py` says the same thing at the top of the file. ADR 007 is where the deploy decision is written, including the choice not to add Alembic yet. Deleting the local file, or the Render database, is how a real column change would be applied while the data is still sample data.
 
 ## What a publish does
 
-`docs/prototype-guide.md` walks a click down to the database. The short version: the form sends `POST /api/crafts`, FastAPI checks the JSON shape, `get_current_user` loads the session, `check_rules` checks the official names and the required fields, then the row is committed. The photo is a URL and it is optional in this code. An empty URL means the page shows the grey placeholder from the mockup.
+`docs/prototype-guide.md` walks a click down to the database. The short version: the form sends `POST /api/crafts`, FastAPI checks the JSON shape, `get_current_user` loads the session, `check_rules` checks the official names and the required fields, then the row is committed. Publishing also needs at least one photo already uploaded to `craft_images`. `image_url` is only a fallback when that table has no row for the post.
 
 ## What this design leaves out
 
@@ -101,7 +106,6 @@ These are still requirements, and they are not in this design as built features:
 
 - A real map. The post page draws the mockup's grey grid and a pin. Issue #18.
 - Email verification and password reset. ADR 003.
-- A required photo upload. The column is a URL.
 - Scheduled database backups. ADR 006 and ADR 007.
 - Renaming or deleting an official tag. Posts already store the text. ADR 008.
 

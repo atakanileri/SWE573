@@ -50,6 +50,13 @@ Later tool commits are co-authored by `atakanileri`, not by `ahesteinternal`. I 
 - Level of reliance: major generation. The commit is authored by the cloud agent. The route, the page, the tests, and ADR 010 were produced by the tool.
 - How it was validated and what I still have to do: I need to review this myself. Read `backend/app/routers/analytics.py` and `docs/adr/010-analytics.md`, run `pytest -v` from `backend/`, and log in as the demo admin to open **Traffic**. A second account must not see the menu item, and `GET /api/admin/analytics` as that account must be 403. I should confirm the numbers match what I just did (a new account, a published post, a draft that does not count). I have not changed the design after the tool wrote it.
 
+## Craft photos
+
+- Tool: Cursor cloud agent.
+- Task: issue #25. Add photos by dragging them onto the form or by picking files. Publishing needs at least one, a post holds at most seven, and each file is jpeg, png, or webp and at most 2 MB. The bytes go in a new `craft_images` table and are served by the API, not written to disk. The first photo is the cover. A round lens follows the cursor on the form preview and on the published post. `image_url` stays as a fallback for an older post. Commits `34ca376` and `a310121`. ADR 011, because ADR 010 is the analytics note.
+- Level of reliance: major generation. Those commits are authored by the tool. I review them before merging.
+- How it was validated and what I still have to do: the tool ran `pytest` and tried the form in a browser (choose a file, drop a second one, publish, and hover the lens on the preview and on the post). I still have to read `backend/app/images.py`, `backend/app/routers/images.py`, and ADR 011, run pytest myself, and do the same clicks. I merge only after that.
+
 ## UI refresh — Weft Museum
 
 - Tool: Cursor cloud agent. The style mockups were made by an AI assistant. I chose option C, Weft Museum, and asked for that look on the pages that were already there.
@@ -69,4 +76,4 @@ Later tool commits are co-authored by `atakanileri`, not by `ahesteinternal`. I 
 - Tool: Cursor cloud agent.
 - Task: issue #28. On a published post, two flat lists. A story is a logged-in user's own experience with the same craft or a similar one. A comment is an ordinary note. Neither one is the author's backstory, and neither one has replies. New tables `craft_stories` and `craft_comments`, so `create_all` creates them. The writer can delete their own entry. An admin can delete any.
 - Level of reliance: major generation. The cloud agent wrote the routes, the section on the post page, the tests, the ADR, and this note.
-- How it was validated and what I changed: I review this before merging. The tests I expect to walk are `backend/tests/test_stories_comments.py`: create, list newest first, delete my own, cannot delete someone else's, an admin can delete, a missing token is 401, empty text is 422. The backstory field is not written by these routes. The reason for two new tables is ADR 011. Analytics already uses ADR 010. Where I disagree with the agent after that review, I change the code and I say so here.
+- How it was validated and what I changed: I review this before merging. The tests I expect to walk are `backend/tests/test_stories_comments.py`: create, list newest first, delete my own, cannot delete someone else's, an admin can delete, a missing token is 401, empty text is 422. The backstory field is not written by these routes. The reason for two new tables is ADR 012. Analytics is ADR 010. Photos are ADR 011. Where I disagree with the agent after that review, I change the code and I say so here.

@@ -6,7 +6,7 @@ The Milestone 2 design note is `docs/design.md` (the diagrams are linked from th
 
 ## What you can do in it
 
-Log in, see the sample crafts in a masonry grid, open one, search, filter by category or tag, favorite, report, and publish a new craft or save a draft. You can also propose a tag or category. It stays pending until an admin approves it. The demo account reviews reports from **Reports** in the account menu: dismiss one, or hide the post and later restore or delete it. The same account opens **Traffic** and sees visits, new users, and new published posts. A draft only needs a title. It shows under **My drafts** for the author, and it is left out of Browse and Search until it is published with the required fields filled in. The old **API counter** routes are a separate toy endpoint so a request can be shown reaching the database. They are not the traffic numbers.
+Log in, see the sample crafts in a masonry grid, open one, search, filter by category or tag, favorite, report, and publish a new craft or save a draft. You can also propose a tag or category. It stays pending until an admin approves it. The demo account reviews reports from **Reports** in the account menu: dismiss one, or hide the post and later restore or delete it. The same account opens **Traffic** and sees visits, new users, and new published posts. A draft only needs a title. It shows under **My drafts** for the author, and it is left out of Browse and Search until it is published with the required fields filled in. Publishing needs at least one photo. Drag photos onto the form or choose files (up to seven, jpeg, png, or webp, 2 MB each). They are stored in the database. Hover a photo on the form or on the post and a round lens follows the cursor. See `docs/adr/011-craft-images.md`. The old **API counter** routes are a separate toy endpoint so a request can be shown reaching the database. They are not the traffic numbers.
 
 ## What is deliberately not here
 
@@ -15,7 +15,6 @@ I left these out so the prototype stayed a prototype.
 - No following, no notifications, no "regions" feature. The requirements don't ask for those.
 - Email verification is a stub. Register marks the account verified immediately. See `docs/adr/003-auth.md`.
 - No password reset email.
-- No photo upload. A post stores an image URL, or nothing, and the page shows the grey placeholder.
 - The map on a post is a grid with a pin, not a real map. The location text (and optional lat/lng) is what is stored.
 - There is still no screen to appoint another admin. The demo account is the one with the `admins` row.
 - The database is not backed up on a schedule. The deployed site is HTTPS because Render terminates TLS. The free Render database expires; see `docs/adr/007-deploy.md`.
@@ -89,7 +88,11 @@ In `/docs`, click **Authorize** and paste the token from login (without the word
 | GET | `/api/crafts/{id}` | One post. A draft that isn't mine is a 404. |
 | POST | `/api/crafts` | Create a post. `status` is `published` or `draft`. A draft only needs a title. |
 | PUT | `/api/crafts/{id}` | Replace my post with a new copy of the fields. This is how a draft becomes published. If the required fields are missing, the response is 422 and the saved draft is left as it was. |
-| DELETE | `/api/crafts/{id}` | Delete my post, and its favorites, reports, stories and comments. |
+| DELETE | `/api/crafts/{id}` | Delete my post, and its photos, favorites, reports, stories and comments. |
+| POST | `/api/crafts/{id}/images` | Upload one photo (jpeg, png, or webp, at most 2 MB). A published post needs at least one. At most seven. |
+| GET | `/api/crafts/{id}/images/{image_id}` | The photo bytes. |
+| PUT | `/api/crafts/{id}/images/order` | Reorder photos. The first one is the cover. |
+| DELETE | `/api/crafts/{id}/images/{image_id}` | Delete one photo. The author, or an admin. |
 | POST | `/api/crafts/{id}/favorite` | Favorite, or un-favorite if it was already on. |
 | POST | `/api/crafts/{id}/reports` | Body: `reason`, `details`. Both are required. One open report per person per post. A second one is 409. Only a published post can be reported. |
 | GET | `/api/crafts/{id}/stories` | Stories on a published post, newest first. A story is the writer's own experience. It is not the backstory. |
@@ -104,7 +107,7 @@ In `/docs`, click **Authorize** and paste the token from login (without the word
 | POST | `/api/admin/reports/{id}/hide` | Admin only. Sets the post's status to `hidden` and deletes every open report on it. The post leaves the feed. |
 | GET | `/api/admin/hidden` | Admin only. Posts that are currently hidden. |
 | POST | `/api/admin/crafts/{id}/restore` | Admin only. Sets a hidden post back to `published`. |
-| DELETE | `/api/admin/crafts/{id}` | Admin only. Deletes any post, plus its favorites, reports, stories and comments. |
+| DELETE | `/api/admin/crafts/{id}` | Admin only. Deletes any post, plus its photos, favorites, reports, stories and comments. |
 | GET | `/api/admin/analytics` | Admin only. Visits, new users, and new published posts. Each is a total, the last 7 days, and the last 30 days. Anyone else gets 403. |
 | GET | `/api/proposals` | My proposals. An admin sees everyone's. `?status=pending` is the review queue. |
 | POST | `/api/proposals` | Body: `kind` (`tag` or `category`) and `name`. A normal user creates a pending row. An admin adds the name to the official list. A name that is already official is 409. |
@@ -117,7 +120,7 @@ A pending tag or category is not official, so it cannot be saved on a post and i
 
 A hidden post is a craft whose `status` is `hidden`. That is the same column a draft uses. It is not a new column. The post is left out of Browse, Search, Favorites, and the author's own list. Opening it by id is a 404 unless the caller is an admin. ADR 009 explains why the report itself has no status column: an open report is a row, and resolving it deletes the row. Pull request #22 added this. The milestone report notes that the live site still has to deploy it.
 
-Stories and comments are only on a published post. A draft returns 400. They are two tables, not columns on `crafts`, so `create_all` creates them on the deployed database. A story does not change `backstory`. There is no parent id, so there are no replies. Both lists are newest first. ADR 011.
+Stories and comments are only on a published post. A draft returns 400. They are two tables, not columns on `crafts`, so `create_all` creates them on the deployed database. A story does not change `backstory`. There is no parent id, so there are no replies. Both lists are newest first. ADR 012.
 
 ## How a request gets to the database
 

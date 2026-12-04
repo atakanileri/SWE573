@@ -6,19 +6,15 @@ author's backstory, and neither list has replies. The same rules apply
 to both, so each test checks stories and comments.
 """
 
-from tests.test_api import auth, craft_payload, login, register
+from tests.test_api import auth, craft_payload, create_published, login, register
 
 KINDS = ("stories", "comments")
 
 
 def _published(client, token, title="Shared bowl"):
-    created = client.post(
-        "/api/crafts",
-        json=craft_payload(title=title),
-        headers=auth(token),
-    )
-    assert created.status_code == 201, created.text
-    return created.json()
+    # A published post needs a photo. create_published saves a draft,
+    # uploads one, then publishes. That is the same order as the page.
+    return create_published(client, token, title=title).json()
 
 
 def _add(client, token, craft_id, kind, text):

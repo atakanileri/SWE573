@@ -16,6 +16,7 @@ erDiagram
   crafts ||--o{ reports : "filed on"
   crafts ||--o{ craft_stories : "stories on"
   crafts ||--o{ craft_comments : "comments on"
+  crafts ||--o{ craft_images : "photos, cover first"
 
   users {
     int id
@@ -35,6 +36,12 @@ erDiagram
     json tags
     string location_text
     string image_url
+  }
+  craft_images {
+    int craft_id
+    int position
+    string content_type
+    bytes data
   }
   vocabulary {
     string kind
@@ -75,6 +82,6 @@ erDiagram
   }
 ```
 
-`crafts.status` is `published`, `draft`, or `hidden`. A draft is that field on the same row, and so is a post an admin has hidden. `vocabulary.status` is `official`, `pending`, or `rejected`. The counter is a single row (id 1) for the old demo API button. It is not site analytics. A visit is a row in `visits`: a short page name and a time, with no IP address and no user id. An open report is a row in `reports`. Dismissing or hiding deletes the row. There is no status column on `reports`.
+`crafts.status` is `published`, `draft`, or `hidden`. A draft is that field on the same row, and so is a post an admin has hidden. `vocabulary.status` is `official`, `pending`, or `rejected`. The counter is a single row (id 1) for the old demo API button. It is not site analytics. A visit is a row in `visits`: a short page name and a time, with no IP address and no user id. An open report is a row in `reports`. Dismissing or hiding deletes the row. There is no status column on `reports`. `craft_images.data` holds the photo bytes. `position` 0 is the cover. `crafts.image_url` is the older optional link, used when a post has no row in `craft_images`. See `docs/adr/011-craft-images.md`.
 
-`craft_stories` and `craft_comments` are flat lists on a published post. A story is one person's own experience with that craft, or a similar one. A comment is an ordinary note. Neither table has a parent id, so there are no replies. The author's backstory stays a column on `crafts`. Deleting the post deletes the rows in both tables. ADR 011.
+`craft_stories` and `craft_comments` are flat lists on a published post. A story is one person's own experience with that craft, or a similar one. A comment is an ordinary note. Neither table has a parent id, so there are no replies. The author's backstory stays a column on `crafts`. Deleting the post deletes the rows in both tables. ADR 012.

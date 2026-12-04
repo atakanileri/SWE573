@@ -6,7 +6,7 @@ Neither one is the author's backstory (that field stays on the craft),
 and neither one has replies. Newest first, same as the feed.
 
 Both tables are new, so startup's create_all creates them on a database
-that already has crafts. See docs/adr/011-stories-comments.md.
+that already has crafts. See docs/adr/012-stories-comments.md.
 """
 
 from typing import Annotated

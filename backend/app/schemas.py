@@ -130,11 +130,32 @@ class CraftIn(BaseModel):
         return cleaned
 
 
+class CraftImageOut(BaseModel):
+    """One uploaded photo, without the bytes.
+
+    `url` is the path that serves the file. The list on a craft is in
+    display order, and the first item is the cover. `image_url` is a
+    separate field: an old link, used only when this list is empty.
+    """
+
+    id: int
+    position: int
+    content_type: str
+    url: str
+
+
+class ImageOrderIn(BaseModel):
+    """Every photo id of one craft, cover first."""
+
+    ids: list[int]
+
+
 class CraftOut(BaseModel):
     id: int
     title: str
     description: str
     image_url: str
+    images: list[CraftImageOut] = Field(default_factory=list)
     category: str
     tags: list[str]
     dimensions: str
