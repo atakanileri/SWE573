@@ -19,6 +19,9 @@ Hiding a reported post did not add a column either. It sets that same
 status to "hidden". The reports table was already created by the
 prototype and has no status column of its own. An open report is a row.
 Resolving it deletes the row. See docs/adr/009-reports.md.
+Stories and comments are new tables (`craft_stories`, `craft_comments`),
+so create_all creates them. They are not columns on crafts, and they are
+not the backstory field. See docs/adr/010-stories-comments.md.
 """
 
 import logging

@@ -176,6 +176,58 @@ class ModeratedCraftOut(BaseModel):
     author_name: str
 
 
+class StoryIn(BaseModel):
+    """A visitor's own experience. Not the author's backstory field."""
+
+    body: str = Field(
+        min_length=1,
+        max_length=2000,
+        examples=["I wove a smaller kilim with the same madder red."],
+    )
+
+    @field_validator("body")
+    @classmethod
+    def story_not_blank(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("Write something first.")
+        return cleaned
+
+
+class CommentIn(BaseModel):
+    """An ordinary comment. Shorter than a story, and a separate list."""
+
+    body: str = Field(
+        min_length=1,
+        max_length=1000,
+        examples=["The colors in this one are very clear."],
+    )
+
+    @field_validator("body")
+    @classmethod
+    def comment_not_blank(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("Write something first.")
+        return cleaned
+
+
+class ContributionOut(BaseModel):
+    """One story or one comment.
+
+    The two lists use the same fields. They are still separate routes
+    and separate tables, so a story never shows up as a comment.
+    """
+
+    id: int
+    craft_id: int
+    body: str
+    author_name: str
+    # True when the logged-in user wrote this. The page uses it for Delete.
+    mine: bool
+    created_at: datetime
+
+
 class ProposalIn(BaseModel):
     kind: Literal["category", "tag"]
     name: str = Field(min_length=1, max_length=80)

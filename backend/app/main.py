@@ -15,7 +15,7 @@ from fastapi.staticfiles import StaticFiles
 
 from app import database
 from app.models import Counter
-from app.routers import auth_routes, counter, crafts, health, moderation, proposals
+from app.routers import auth_routes, contributions, counter, crafts, health, moderation, proposals
 from app.seed import demo_email, ensure_demo_admin, seed
 from app.vocabulary import ensure_official_vocabulary
 
@@ -62,6 +62,11 @@ app = FastAPI(
         "search. Publish it later with PUT, once the required fields are set. "
         "A published post can be reported. An admin lists those reports and "
         "can dismiss one, or hide the post and later restore or delete it. "
+        "On a published post, any logged-in user can add a story (their own "
+        "experience with the same or a similar craft) or a comment. Those "
+        "are two flat lists, newest first. They are not the author's "
+        "backstory, and they have no replies. The person who wrote an entry "
+        "can delete it. An admin can delete any. "
         "Health and the counter are open on purpose, so you can try them "
         "here without logging in. The counter is only there to show that a "
         "request reaches the database and comes back."
@@ -73,6 +78,7 @@ app.include_router(health.router)
 app.include_router(counter.router)
 app.include_router(auth_routes.router)
 app.include_router(crafts.router)
+app.include_router(contributions.router)
 app.include_router(proposals.router)
 app.include_router(moderation.router)
 
