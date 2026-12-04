@@ -6,7 +6,7 @@ The Milestone 2 design note is `docs/design.md` (the diagrams are linked from th
 
 ## What you can do in it
 
-Log in, see the sample crafts in a masonry grid, open one, search, filter by category or tag, favorite, report, and publish a new craft or save a draft. You can also propose a tag or category. It stays pending until an admin approves it. The demo account reviews reports from **Reports** in the account menu: dismiss one, or hide the post and later restore or delete it. A draft only needs a title. It shows under **My drafts** for the author, and it is left out of Browse and Search until it is published with the required fields filled in. The orange **API counter** is a separate toy endpoint so I can show that a click reaches the database. It has nothing to do with crafts.
+Log in, see the sample crafts in a masonry grid, open one, search, filter by category or tag, favorite, report, and publish a new craft or save a draft. You can also propose a tag or category. It stays pending until an admin approves it. The demo account reviews reports from **Reports** in the account menu: dismiss one, or hide the post and later restore or delete it. The same account opens **Traffic** and sees visits, new users, and new published posts. A draft only needs a title. It shows under **My drafts** for the author, and it is left out of Browse and Search until it is published with the required fields filled in. The old **API counter** routes are a separate toy endpoint so a request can be shown reaching the database. They are not the traffic numbers.
 
 ## What is deliberately not here
 
@@ -17,7 +17,7 @@ I left these out so the prototype stayed a prototype.
 - No password reset email.
 - No photo upload. A post stores an image URL, or nothing, and the page shows the grey placeholder.
 - The map on a post is a grid with a pin, not a real map. The location text (and optional lat/lng) is what is stored.
-- No analytics. The demo account is the admin for tags, categories, and reports. There is still no screen to appoint another admin.
+- There is still no screen to appoint another admin. The demo account is the one with the `admins` row.
 - The database is not backed up on a schedule. The deployed site is HTTPS because Render terminates TLS. The free Render database expires; see `docs/adr/007-deploy.md`.
 
 ## Folder layout
@@ -63,6 +63,7 @@ The raw list is http://127.0.0.1:8000/openapi.json
 | GET | `/health` | `{ "status": "ok" }` if the process is up. Docker's healthcheck uses this. |
 | GET | `/api/counter` | The current counter value. Starts at 0. |
 | POST | `/api/counter` | Adds 1 and returns the new value. |
+| POST | `/api/visits` | One page view. Body: `{ "path": "browse" }`. A name that is not on the short list is stored as `page`. No login. No IP address is saved. |
 | POST | `/api/auth/register` | Creates a user and returns a token. Body: `email`, `password` (at least 6 characters), `display_name`. The `note` field says that email verification was skipped. |
 | POST | `/api/auth/login` | Checks the password and returns a token. Body: `email`, `password`. Wrong password is 401 with a vague message, so you can't tell whether the email exists. |
 
@@ -98,6 +99,7 @@ In `/docs`, click **Authorize** and paste the token from login (without the word
 | GET | `/api/admin/hidden` | Admin only. Posts that are currently hidden. |
 | POST | `/api/admin/crafts/{id}/restore` | Admin only. Sets a hidden post back to `published`. |
 | DELETE | `/api/admin/crafts/{id}` | Admin only. Deletes any post, plus its favorites and reports. |
+| GET | `/api/admin/analytics` | Admin only. Visits, new users, and new published posts. Each is a total, the last 7 days, and the last 30 days. Anyone else gets 403. |
 | GET | `/api/proposals` | My proposals. An admin sees everyone's. `?status=pending` is the review queue. |
 | POST | `/api/proposals` | Body: `kind` (`tag` or `category`) and `name`. A normal user creates a pending row. An admin adds the name to the official list. A name that is already official is 409. |
 | POST | `/api/proposals/{id}/approve` | Admin only. The name becomes official and can be picked on a post. Anyone else gets 403. |
