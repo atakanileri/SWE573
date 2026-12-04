@@ -1452,6 +1452,73 @@ $("hiddenList").addEventListener("click", function (event) {
   if (remove) moderateHidden(remove.getAttribute("data-delete-hidden"), "delete");
 });
 
+function drawTrafficChart(days) {
+  // Thirty points. x is the day, y is the count. Three polylines, no library.
+  const width = 640;
+  const height = 240;
+  const left = 40;
+  const right = 16;
+  const top = 16;
+  const bottom = 32;
+  const innerW = width - left - right;
+  const innerH = height - top - bottom;
+  let peak = 1;
+  days.forEach(function (day) {
+    peak = Math.max(peak, day.visits, day.new_users, day.new_posts);
+  });
+
+  function xAt(index) {
+    if (days.length < 2) return left;
+    return left + (index / (days.length - 1)) * innerW;
+  }
+
+  function yAt(value) {
+    return top + innerH - (value / peak) * innerH;
+  }
+
+  function points(key) {
+    return days
+      .map(function (day, index) {
+        return xAt(index).toFixed(1) + "," + yAt(day[key]).toFixed(1);
+      })
+      .join(" ");
+  }
+
+  const grid = [0, peak].concat(peak > 2 ? [Math.round(peak / 2)] : []);
+  let marks = "";
+  grid.forEach(function (value) {
+    const y = yAt(value).toFixed(1);
+    marks +=
+      '<line x1="' + left + '" y1="' + y + '" x2="' + (width - right) + '" y2="' + y + '" stroke="var(--line)" />' +
+      '<text x="' + (left - 6) + '" y="' + (Number(y) + 4) + '" text-anchor="end" font-size="11" fill="var(--walnut)">' + value + "</text>";
+  });
+  days.forEach(function (day, index) {
+    if (index % 5 !== 0 && index !== days.length - 1) return;
+    const label = /^\d{4}-\d{2}-\d{2}$/.test(String(day.date)) ? String(day.date).slice(5) : "";
+    marks +=
+      '<text x="' + xAt(index).toFixed(1) + '" y="' + (height - 8) + '" text-anchor="middle" font-size="11" fill="var(--walnut)">' + label + "</text>";
+  });
+
+  const lines = [
+    ["visits", "var(--clay)", ""],
+    ["new_users", "var(--sage)", ' stroke-dasharray="6 4"'],
+    ["new_posts", "var(--walnut)", ' stroke-dasharray="2 3"'],
+  ];
+  const series = lines
+    .map(function (line) {
+      return (
+        '<polyline fill="none" stroke="' + line[1] + '" stroke-width="2"' + line[2] +
+        ' points="' + points(line[0]) + '" />'
+      );
+    })
+    .join("");
+
+  $("analyticsChart").innerHTML =
+    '<svg viewBox="0 0 ' + width + " " + height + '" role="img" aria-label="Activity per day for the last 30 days">' +
+    "<title>Visits, new users, and new published posts per day</title>" +
+    marks + series + "</svg>";
+}
+
 async function openAnalytics() {
   $("menu").classList.remove("open");
   if (!me || !me.is_admin) {
@@ -1484,7 +1551,8 @@ async function openAnalytics() {
       return "<tr><th>" + row[0] + "</th>" + cell(counts.total) + cell(counts.last_7_days) + cell(counts.last_30_days) + "</tr>";
     })
     .join("");
-  $("analyticsNote").textContent = "Drafts and hidden posts are not counted. The API counter is a separate demo and is not included.";
+  drawTrafficChart(res.data.days || []);
+  $("analyticsNote").textContent = "The graph is one UTC day per point, including days with nothing to count. Drafts and hidden posts are not counted. The API counter is a separate demo and is not included.";
   show("analytics");
   setNav(false);
 }

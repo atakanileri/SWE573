@@ -108,7 +108,7 @@ In `/docs`, click **Authorize** and paste the token from login (without the word
 | GET | `/api/admin/hidden` | Admin only. Posts that are currently hidden. |
 | POST | `/api/admin/crafts/{id}/restore` | Admin only. Sets a hidden post back to `published`. |
 | DELETE | `/api/admin/crafts/{id}` | Admin only. Deletes any post, plus its photos, favorites, reports, stories and comments. |
-| GET | `/api/admin/analytics` | Admin only. Visits, new users, and new published posts. Each is a total, the last 7 days, and the last 30 days. Anyone else gets 403. |
+| GET | `/api/admin/analytics` | Admin only. Visits, new users, and new published posts. Each is a total, the last 7 days, and the last 30 days. `days` is one count per UTC date for those 30 dates, including zeros. Anyone else gets 403. |
 | GET | `/api/proposals` | My proposals. An admin sees everyone's. `?status=pending` is the review queue. |
 | POST | `/api/proposals` | Body: `kind` (`tag` or `category`) and `name`. A normal user creates a pending row. An admin adds the name to the official list. A name that is already official is 409. |
 | POST | `/api/proposals/{id}/approve` | Admin only. The name becomes official and can be picked on a post. Anyone else gets 403. |

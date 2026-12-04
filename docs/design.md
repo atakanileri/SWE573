@@ -86,7 +86,7 @@ These are new tables on purpose. `create_all` creates a table that is missing. I
 
 ### Visits are a new table
 
-A visit is a row in `visits`: a short page name and `created_at`. There is no IP address and no user id. `POST /api/visits` writes the row and does not need a login. `GET /api/admin/analytics` is admin only and returns visits, new users, and new published posts, each as a total plus the last 7 days and the last 30 days. Drafts and hidden posts are not counted. The `counter` table is not read. ADR 010 is the note for issue #17.
+A visit is a row in `visits`: a short page name and `created_at`. There is no IP address and no user id. `POST /api/visits` writes the row and does not need a login. `GET /api/admin/analytics` is admin only and returns visits, new users, and new published posts, each as a total plus the last 7 days and the last 30 days. It also returns `days`, one object per UTC date for the last 30 dates, with zeros on quiet days. The page draws that list as an inline SVG. Drafts and hidden posts are not counted. The `counter` table is not read. ADR 010 is the note for issue #17.
 
 ## Why features add a table or reuse a field
 
