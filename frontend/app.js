@@ -235,7 +235,7 @@ function swatchKey(category) {
     metalwork: "m",
   };
   const name = String(category || "").trim().toLowerCase();
-  return known[name] || "x";
+  return known[name] || "other";
 }
 
 function photoHtml(craft, tall) {

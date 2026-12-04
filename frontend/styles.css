@@ -348,10 +348,10 @@ h2.sec {
 
 /* Fabric swatches and photo stand-ins
    .swatch.t is textiles, p pottery, c carving, j jewelry,
-   n painting, e embroidery, m metalwork, x anything else.
+   n painting, e embroidery, m metalwork, other for anything else.
    The same letter on .ph- is the cloth behind a missing photo. */
 
-.swatch { height: 8px; }
+.swatch { height: 8px; pointer-events: none; }
 .swatch.t { background: repeating-linear-gradient(90deg, #8b2e24 0 8px, #2c3d55 8px 16px, #d4b26a 16px 20px, #efe6d0 20px 24px); }
 .swatch.p { background: linear-gradient(90deg, #c2755a, #e8c3a4, #8c4a32); }
 .swatch.c { background: linear-gradient(90deg, #6b4a32, #c4a574, #3d2a1c); }
@@ -359,7 +359,7 @@ h2.sec {
 .swatch.n { background: linear-gradient(90deg, #7a8f6a, #d4c26a, #c2755a); }
 .swatch.e { background: repeating-linear-gradient(90deg, #c9a8a0 0 6px, #fff 6px 10px, #7a8f6a 10px 14px); }
 .swatch.m { background: linear-gradient(90deg, #b8733a, #e8c49a, #7a4318); }
-.swatch.x { background: linear-gradient(90deg, var(--rose), var(--linen), var(--sage), var(--clay)); }
+.swatch.other { background: linear-gradient(90deg, var(--rose), var(--linen), var(--sage), var(--clay)); }
 
 .ph {
   position: relative;
