@@ -57,6 +57,13 @@ Later tool commits are co-authored by `atakanileri`, not by `ahesteinternal`. I 
 - Level of reliance: major generation. Those commits are authored by the tool. I review them before merging.
 - How it was validated and what I still have to do: the tool ran `pytest` and tried the form in a browser (choose a file, drop a second one, publish, and hover the lens on the preview and on the post). I still have to read `backend/app/images.py`, `backend/app/routers/images.py`, and ADR 011, run pytest myself, and do the same clicks. I merge only after that.
 
+## UI refresh — Weft Museum
+
+- Tool: Cursor cloud agent. The style mockups were made by an AI assistant. I chose option C, Weft Museum, and asked for that look on the pages that were already there.
+- Task: issue #30. Restyle browse, the craft form, the post popup, login and register, the proposal and report pages, and the report popup. The look is in `frontend/styles.css` (variables and classes). `frontend/index.html` only gained the Google Fonts link and the small line under the title. `frontend/app.js` only gained a category stripe on the cards and the same stripe on the post popup. No new framework and no build step. Behavior and API calls stay the same. The location and map markup was not restructured, so a map change can merge on top.
+- Level of reliance: major generation. The mockups and the restyle were AI-generated.
+- How it was validated and what I still have to do: I selected the design. I still need to review the pages myself, including at phone width, and confirm the clicks are unchanged (search, chips, open a post, save a draft, publish, log in, report). Pytest does not look at CSS. I should run it before I merge.
+
 ## This documentation
 
 - Tool: Cursor coding agent.
