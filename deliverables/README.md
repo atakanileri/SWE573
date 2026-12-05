@@ -13,7 +13,7 @@ Test credentials: see Moodle submission. They are not written in this folder.
 - Requirements: [docs/requirements.md](../docs/requirements.md)
 - AI usage record: [AI_USAGE.md](../AI_USAGE.md)
 - How to run the tests: [docs/test-plan.md](../docs/test-plan.md). The same commands are in the Tests section of [README.md](../README.md). The saved pytest transcript is [docs/test-results.txt](../docs/test-results.txt) (the 30 November run). Run the command in the test plan if you want a fresh one.
-- Wiki home (draft to paste, and the page itself if the wiki accepted it): [WIKI_HOME.md](WIKI_HOME.md) and <https://github.com/atakanileri/SWE573/wiki>
+- Wiki home: <https://github.com/atakanileri/SWE573/wiki> (published). The same text is [WIKI_HOME.md](WIKI_HOME.md).
 
 ## ADRs
 
