@@ -10,6 +10,14 @@ services:
     environment:
       DATABASE_URL: sqlite:////data/crafts.db
       SEED_DEMO_DATA: "1"
+      # Empty SMTP_HOST means the verification link is logged, not sent.
+      # A .env file in this directory fills these in. See .env.example.
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+      APP_BASE_URL: ${APP_BASE_URL:-http://127.0.0.1:8000}
     volumes:
       - craft-data:/data
     restart: unless-stopped

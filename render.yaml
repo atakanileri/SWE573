@@ -32,6 +32,25 @@ services:
         value: atakan@example.com
       - key: DEMO_PASSWORD
         value: password
+      # Verification email. sync: false means a blueprint sync will not
+      # overwrite what you type in the Render dashboard, and the values
+      # are not stored in this file. Leave SMTP_HOST empty only if you
+      # are happy for the link to be logged instead of mailed.
+      # A Gmail app password or a free Brevo SMTP sender both work.
+      # SMTP_PORT is 587 (STARTTLS). APP_BASE_URL is the public site
+      # with no path, for example https://indigenous-crafts-69l9.onrender.com
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        sync: false
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASSWORD
+        sync: false
+      - key: SMTP_FROM
+        sync: false
+      - key: APP_BASE_URL
+        sync: false
 
 databases:
   - name: indigenous-crafts-db

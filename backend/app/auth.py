@@ -6,9 +6,8 @@ saved in the sessions table. The browser sends it back as:
 
     Authorization: Bearer <token>
 
-Email verification is not really implemented. Register marks the user as
-verified immediately, and login still checks the flag so the spot where a
-real check would go is obvious.
+Whether that person has verified their email is not decided here. That
+check is in email_verify.py, and login calls it. ADR 017.
 """
 
 import hashlib
@@ -33,7 +32,7 @@ SESSION_DAYS = 7
 
 bearer_scheme = HTTPBearer(
     auto_error=False,
-    description="Token from POST /api/auth/login or /api/auth/register.",
+    description="Token from POST /api/auth/login.",
 )
 
 

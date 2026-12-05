@@ -33,9 +33,9 @@ Docker is the way to start that one process. Compose is a single service and a S
 
 ## Data model
 
-The tables are `users`, `sessions`, `crafts`, `craft_details`, `craft_parts`, `craft_locations`, `craft_images`, `craft_stories`, `craft_comments`, `favorites`, `reports`, `vocabulary`, `admins`, `visits`, and `counter`. The picture is in [the data model diagram](diagrams/data-model.md).
+The tables are `users`, `sessions`, `email_verifications`, `crafts`, `craft_details`, `craft_parts`, `craft_locations`, `craft_images`, `craft_stories`, `craft_comments`, `favorites`, `reports`, `vocabulary`, `admins`, `visits`, and `counter`. The picture is in [the data model diagram](diagrams/data-model.md).
 
-A person has an email, a display name, and a password hash. `email_verified` is a column so login has a flag to check. Register sets it to true immediately. There is no mail server. ADR 003 describes that stub.
+A person has an email, a display name, and a password hash. Whether they may log in is a row in `email_verifications`, not a new column. No row means the account already existed and can log in. A pending row means they still have to open the link. ADR 017. The old `email_verified` column stays on `users` because it was already there. Login does not read it.
 
 A session row is the login token and an expiry (7 days). Logout deletes the row.
 
@@ -108,7 +108,7 @@ A visit is a row in `visits`: a short page name and `created_at`. There is no IP
 
 Startup creates tables with SQLAlchemy `create_all`. That creates a table that is missing. It does not add a column to a table that already exists. The live site is Render Postgres, and that database already has `users` and `crafts` from the first deploy.
 
-So a new column, such as a `role` on `users` or a new flag on `crafts`, would show up in a fresh SQLite file and would stay missing on the deployed database until someone dropped it. The rule for this release is: a new idea is a new table, or it reuses a column that is already there. Drafts reused `status`. Tags, the admin flag, visits, photos, stories, comments, structured size (`craft_details`, ADR 013), the map's pin-or-area choice (`craft_locations`, ADR 014), craft parts (`craft_parts`, ADR 015), and category-specific answers (`craft_category_fields`, ADR 016) are new tables. `constants.py` is only the starter list copied into `vocabulary` when a name is missing. The same startup step makes sure the demo account has an `admins` row, including when the sample crafts are not inserted again.
+So a new column, such as a `role` on `users` or a new flag on `crafts`, would show up in a fresh SQLite file and would stay missing on the deployed database until someone dropped it. The rule for this release is: a new idea is a new table, or it reuses a column that is already there. Drafts reused `status`. Tags, the admin flag, visits, photos, stories, comments, structured size (`craft_details`, ADR 013), the map's pin-or-area choice (`craft_locations`, ADR 014), craft parts (`craft_parts`, ADR 015), category-specific answers (`craft_category_fields`, ADR 016), and email verification (`email_verifications`, ADR 017) are new tables. `constants.py` is only the starter list copied into `vocabulary` when a name is missing. The same startup step makes sure the demo account has an `admins` row, including when the sample crafts are not inserted again.
 
 `database.py` says the same thing at the top of the file. ADR 007 is where the deploy decision is written, including the choice not to add Alembic yet. Deleting the local file, or the Render database, is how a real column change would be applied while the data is still sample data.
 
@@ -120,7 +120,7 @@ So a new column, such as a `role` on `users` or a new flag on `crafts`, would sh
 
 These are still requirements, and they are not in this design as built features:
 
-- Email verification and password reset. ADR 003.
+- Password reset. Email verification is built. ADR 017. ADR 003 is the earlier stub.
 - Scheduled database backups. ADR 006 and ADR 007.
 - Renaming or deleting an official tag. Posts already store the text. ADR 008.
 

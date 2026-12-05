@@ -186,6 +186,11 @@ function recordVisit(path) {
 function showLanding(message) {
   show("landing");
   const err = $("landingError");
+  const note = $("landingNote");
+  if (note) {
+    note.textContent = "";
+    note.classList.add("hide");
+  }
   if (message) {
     err.textContent = message;
     err.classList.remove("hide");
@@ -195,11 +200,21 @@ function showLanding(message) {
   }
 }
 
+function showLandingNote(message) {
+  show("landing");
+  $("landingError").classList.add("hide");
+  const note = $("landingNote");
+  note.textContent = message;
+  note.classList.remove("hide");
+}
+
 function setAuthMode(registering) {
   $("loginForm").className = registering ? "hide" : "";
   $("registerForm").className = registering ? "" : "hide";
-  $("showRegister").textContent = registering ? "Back to log in" : "Register";
+  $("showRegister").textContent = registering ? "Back to log in" : "Create an account";
+  $("resendVerify").classList.toggle("hide", registering);
   $("landingError").classList.add("hide");
+  $("landingNote").classList.add("hide");
 }
 
 async function enterApp() {
@@ -2000,14 +2015,30 @@ $("registerForm").addEventListener("submit", async function (event) {
     showLanding(errorText(res.data));
     return;
   }
-  saveSession(res.data);
-  await enterApp();
-  toast("Account created. Email verification is skipped in this prototype.");
+  $("regPassword").value = "";
+  $("loginEmail").value = $("regEmail").value.trim();
+  $("loginPassword").value = "";
+  setAuthMode(false);
+  showLandingNote(res.data.message || "Check your email for a verification link.");
 });
 
 $("showRegister").addEventListener("click", function () {
   const registering = $("registerForm").classList.contains("hide");
   setAuthMode(registering);
+});
+
+$("resendVerify").addEventListener("click", async function () {
+  const email = $("loginEmail").value.trim();
+  if (!email) {
+    showLanding("Enter your email, then ask for another verification email.");
+    return;
+  }
+  const res = await api("POST", "/api/auth/resend-verification", { email: email });
+  if (!res.ok) {
+    showLanding(errorText(res.data));
+    return;
+  }
+  showLandingNote(res.data.message || "A new verification email was sent.");
 });
 
 $("ovDet").addEventListener("click", function (event) {

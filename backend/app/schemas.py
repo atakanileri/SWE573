@@ -74,8 +74,24 @@ class UserOut(BaseModel):
 class TokenOut(BaseModel):
     token: str
     user: UserOut
-    # Filled in on register, so the stubbed email check is visible in /docs.
+    # Login leaves this empty. The field stays so an older client that
+    # reads `note` still gets a value.
     note: str | None = None
+
+
+class RegisterOut(BaseModel):
+    """Register does not log the person in. They open the email link first."""
+
+    email: str
+    message: str
+
+
+class ResendIn(BaseModel):
+    email: EmailStr
+
+
+class MessageOut(BaseModel):
+    message: str
 
 
 class RegisterIn(BaseModel):

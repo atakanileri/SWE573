@@ -25,6 +25,7 @@ Users need an account to see content on the site. This was decided in `stakehold
 | ID | Requirement | Priority |
 |---|---|---|
 | FR-01 | Users can register with an email address and must verify it before logging in. | Must |
+| FR-30 | A new account stays unverified until the person opens a one-time link sent to their email. The link expires after 24 hours. Login is refused until then. Another email can be requested at most once a minute. An account with no verification row (seeded users, the admin, and anyone who registered before this check) can still log in. | Must |
 | FR-02 | Users can log in with their email and password and stay logged in across sessions. | Must |
 | FR-03 | Users can log out and reset a forgotten password by email. | Should |
 | FR-04 | Pages with content are only available to logged-in users. | Must |
@@ -139,6 +140,8 @@ FR-27 is the structured size from issue #26. FR-24, FR-25, and FR-26 are already
 FR-28 is issue #27. A poster can add and remove parts on the form. Each part has a name, a material, a color, and a short detail. The list is shown on the post page. A craft with no parts still publishes, and parts are not required. The rows are a new `craft_parts` table, because `create_all` creates a missing table and does not add a column. The note is `docs/adr/015-multipart-crafts.md`.
 
 FR-29 is issue #29. Picking Textiles, Pottery, Carving, Jewelry, Painting, Embroidery, or Metalwork shows three optional fields for that category. Each one is a dropdown, and Other reveals a short text box. Empty answers do not block publishing. The filled ones are shown on the post. They are rows in a new `craft_category_fields` table, not columns on `crafts` or on `craft_details`. Metalwork is in the field list. It is not a starter category. The fields appear once that name is official and the person picks it. The note is `docs/adr/016-category-fields.md`.
+
+FR-30 is the email check that FR-01 asked for. Register creates the account as unverified and sends a one-time link that expires in 24 hours. Opening the link marks the account verified. Login is refused until then. Resend is at most once a minute, and it replaces the previous link. The state is a new `email_verifications` table, because `create_all` will not add a column to `users`. An account with no row in that table is treated as verified, so seeded users, the admin, and anyone who registered before this change can still log in. If `SMTP_HOST` is unset, the link is written to the log instead of being sent. The note is `docs/adr/017-email-verification.md`. Password reset (the other half of FR-03) is still not built.
 
 ### FR-22 status
 

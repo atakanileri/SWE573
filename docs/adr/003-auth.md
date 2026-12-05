@@ -1,6 +1,8 @@
 # ADR 003 — Login, and the email check I did not build
 
-Status: accepted for the prototype, with a stub I need to be honest about (November 2026).
+Status: the stub below was replaced in December 2026. Password hashing and the session token are still how login works. The email check is ADR 017.
+
+The rest of this note is the November decision, kept so the history is still here.
 
 ## What I had to decide
 

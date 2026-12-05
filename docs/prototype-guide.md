@@ -13,8 +13,7 @@ Log in, see the sample crafts in a masonry grid, open one, search, filter by cat
 I left these out so the prototype stayed a prototype.
 
 - No following, no notifications, no "regions" feature. The requirements don't ask for those.
-- Email verification is a stub. Register marks the account verified immediately. See `docs/adr/003-auth.md`.
-- No password reset email.
+- No password reset email. A new account does verify its email before login. See `docs/adr/017-email-verification.md`.
 - The form and the post page show a Leaflet map (OpenStreetMap tiles). The author picks an exact pin or an area of 1 to 50 km. Other people see the pin, or only the circle. The home page is still the card grid. The place name is still required to publish. ADR 014.
 - There is still no screen to appoint another admin. The demo account is the one with the `admins` row.
 - The database is not backed up on a schedule. The deployed site is HTTPS because Render terminates TLS. The free Render database expires; see `docs/adr/007-deploy.md`.
@@ -35,6 +34,8 @@ backend/
     models.py           the tables
     schemas.py          the JSON shapes (what /docs shows)
     auth.py             password hash and the login token
+    email_verify.py     the one-time link, the 24h expiry, and who counts as verified
+    mail.py             SMTP, or the log line when SMTP_HOST is unset
     constants.py        starter categories and tags
     vocabulary.py       official list, proposals, name cleanup
     seed.py             sample users and crafts, and the demo admin
@@ -63,8 +64,10 @@ The raw list is http://127.0.0.1:8000/openapi.json
 | GET | `/api/counter` | The current counter value. Starts at 0. |
 | POST | `/api/counter` | Adds 1 and returns the new value. |
 | POST | `/api/visits` | One page view. Body: `{ "path": "browse" }`. A name that is not on the short list is stored as `page`. No login. No IP address is saved. |
-| POST | `/api/auth/register` | Creates a user and returns a token. Body: `email`, `password` (at least 6 characters), `display_name`. The `note` field says that email verification was skipped. |
-| POST | `/api/auth/login` | Checks the password and returns a token. Body: `email`, `password`. Wrong password is 401 with a vague message, so you can't tell whether the email exists. |
+| POST | `/api/auth/register` | Creates an unverified user and sends a one-time link (or logs it when `SMTP_HOST` is unset). Body: `email`, `password` (at least 6 characters), `display_name`. The response is `email` and `message`. It does not include a token. A duplicate email is 409. |
+| POST | `/api/auth/login` | Checks the password and returns a token. Body: `email`, `password`. Wrong password is 401 with a vague message, so you can't tell whether the email exists. An unverified account is 403. |
+| POST | `/api/auth/resend-verification` | Body: `email`. Sends a new link for an account that is still waiting. At most once a minute (429). A missing account is 404. An account that is already verified is 400. |
+| GET | `/verify-email?token=...` | Opens the link from the email. A valid link marks the account verified and shows a short page with a link to log in. An expired or already-used link explains what happened. |
 
 ### Need a login token
 

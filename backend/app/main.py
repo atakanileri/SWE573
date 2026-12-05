@@ -25,6 +25,7 @@ from app.routers import (
     images,
     moderation,
     proposals,
+    verify,
 )
 from app.seed import demo_email, ensure_demo_admin, seed
 from app.vocabulary import ensure_official_vocabulary
@@ -66,6 +67,13 @@ app = FastAPI(
     version="0.1.0",
     description=(
         "Prototype API for the SWE 573 Indigenous Crafts & Arts site. "
+        "Register creates an unverified account and emails a one-time link "
+        "that expires in 24 hours (GET /verify-email). Login is refused until "
+        "that link is opened. POST /api/auth/resend-verification sends it "
+        "again, at most once a minute. An account with no row in "
+        "email_verifications, including seeded users, can still log in. "
+        "If SMTP_HOST is unset, the link is written to the log instead of "
+        "being sent. "
         "Craft routes need a login token (Authorize button, top right). "
         "A draft is a craft with status \"draft\". It only needs a title, "
         "only its author can read it, and it is left out of the feed and of "
@@ -105,6 +113,7 @@ app = FastAPI(
 app.include_router(health.router)
 app.include_router(counter.router)
 app.include_router(auth_routes.router)
+app.include_router(verify.router)
 app.include_router(crafts.router)
 app.include_router(images.router)
 app.include_router(contributions.router)

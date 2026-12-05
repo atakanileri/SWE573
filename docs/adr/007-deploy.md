@@ -16,6 +16,7 @@ Render, using the Docker runtime, described in `render.yaml` at the repo root.
 - Locally, and in `docker compose`, the database is still SQLite. `database.py` only switches drivers when `DATABASE_URL` is a Postgres URL. I added `psycopg` for that driver and nothing else.
 - Tables are still created with `create_all` on startup. I did not add Alembic.
 - `SEED_DEMO_DATA`, `DEMO_EMAIL` and `DEMO_PASSWORD` control the sample account. The committed values are the public test login `atakan@example.com` / `password`. Seed runs only when the users table is empty, so a redeploy does not duplicate the crafts or reset that password.
+- Verification email uses `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM`, and `APP_BASE_URL`. Those are `sync: false` in `render.yaml`, so the values are typed in the dashboard and are not in git. If `SMTP_HOST` is empty, the link is only logged. ADR 017. The sample account has no verification row, so it can still log in.
 
 HTTPS is Render's. The container still speaks plain HTTP. `/docs` is the same Swagger page as on my laptop.
 
