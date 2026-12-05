@@ -47,3 +47,10 @@ Folder: <https://github.com/atakanileri/SWE573/tree/main/docs/adr>
 - v0.9 tag: <https://github.com/atakanileri/SWE573/releases/tag/v0.9> — placeholder. The tag is not cut yet. The earlier one is [milestone-2](https://github.com/atakanileri/SWE573/releases/tag/milestone-2).
 - Final report (PDF), due 11 December 2026. It will be uploaded to Moodle. It is not in the repository yet.
 - Demo, 8 December 2026. Video link: _(to be added after the demo)_.
+
+## Earlier notes
+
+These were already on the wiki. I left them up.
+
+- [Who am I?](https://github.com/atakanileri/SWE573/wiki/Who-am-I%3F)
+- [An interesting Git command](https://github.com/atakanileri/SWE573/wiki/Interesting-Git-VC-command)
