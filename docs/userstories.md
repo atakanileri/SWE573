@@ -50,8 +50,9 @@ As a Poster, I want to share a craft with all its details, so that others can le
 - I can preview the post before publishing it.
 - I can't publish without a location. Once published, other logged-in users can see the post.
 - I can add parts of the craft. Each part has a name, a material, a color, and a short detail. I can remove a part. If the craft is one piece, I leave the list empty.
+- I can type color names, or pick a color next to that field. A picked color is saved as a name and a hex. I can remove it.
 
-Related: FR-05, FR-06, FR-07, FR-08, FR-16, FR-23, FR-28
+Related: FR-05, FR-06, FR-07, FR-08, FR-16, FR-23, FR-28, FR-31
 
 ## US-06 — Save a craft as a draft
 

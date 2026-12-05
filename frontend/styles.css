@@ -1206,3 +1206,95 @@ main.form h2 {
 @media (max-width: 640px) {
   .part-grid { grid-template-columns: 1fr; }
 }
+
+/* Colors field. The text box stays the saved value. The wheel sits beside it. */
+
+.color-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.color-row #iCol {
+  flex: 1 1 180px;
+  width: auto;
+  min-width: 0;
+}
+
+.color-row input[type="color"] {
+  flex: none;
+  width: 44px;
+  height: 34px;
+  padding: 2px;
+  border: 1px solid #d4c6b0;
+  border-radius: 12px;
+  background: var(--ivory);
+  cursor: pointer;
+}
+
+.color-row .b { flex: none; margin-right: 0; }
+
+.f.err .color-row input { border-color: var(--clay); }
+
+.color-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.color-chips:empty { display: none; }
+
+.color-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 3px 4px 3px 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--ivory);
+  color: var(--ink);
+  font-size: 12px;
+}
+
+.color-swatch {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 1px solid var(--line-strong);
+  flex: none;
+}
+
+.color-x {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--walnut);
+  font-size: 16px;
+  line-height: 1;
+}
+
+.color-x:hover { color: var(--clay); }
+
+.color-line {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  vertical-align: top;
+  max-width: calc(100% - 104px);
+}
+
+.color-token {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.color-token + .color-token::before { content: ", "; }
