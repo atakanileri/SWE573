@@ -101,8 +101,15 @@
         </div>
       </div>
 
+      <!-- Category-specific fields (issue #29, ADR 016).
+           category-fields.js fills this when a category is picked.
+           Kept out of the size section so that section can stay the size,
+           pattern, and video work. -->
+      <section id="categoryFields" class="cat-fields hide"></section>
+
       <!-- Size, pattern, and video stay in this section so a later change
-           can add parts of a craft, or fields that depend on the category. -->
+           can add parts of a craft beside it. Category fields are the
+           section above, not more inputs in this one. -->
       <section class="craft-details" id="craftDetails">
         <h2>Size, pattern, and video</h2>
         <div class="f" id="fDim">
@@ -147,6 +154,19 @@
           <label for="iYoutube">YouTube link <span class="opt">(optional — making or using the craft)</span></label>
           <input id="iYoutube" inputmode="url" placeholder="https://www.youtube.com/watch?v=…">
           <div class="errmsg">Use a youtube.com or youtu.be video link.</div>
+        </div>
+      </section>
+
+      <!-- Multipart crafts (issue #27, FR-28).
+           Own section, and the list lives in parts.js, so the size block
+           above and any category-specific fields can change on their own. -->
+      <section class="craft-parts" id="craftParts">
+        <h2>Parts</h2>
+        <div class="f" id="fParts">
+          <p class="hint">Optional. Add a part when the craft is made of more than one piece. Each part has its own name, material, color, and a short detail. Leave this empty if the craft is a single piece.</p>
+          <div id="partList"></div>
+          <button type="button" class="b" id="addPart">Add a part</button>
+          <div class="errmsg">Each part needs a name. Remove a part you do not want.</div>
         </div>
       </section>
 
@@ -319,6 +339,8 @@
 
   <div class="toast" id="toast" role="status"></div>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script src="/parts.js"></script>
   <script src="/app.js"></script>
+  <script src="/category-fields.js"></script>
 </body>
 </html>

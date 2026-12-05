@@ -93,11 +93,19 @@ class Craft(Base):
         uselist=False,
     )
     images: Mapped[list["CraftImage"]] = relationship(back_populates="craft")
+    # Extra pieces of this craft. None of these rows means one piece.
+    # See docs/adr/015-multipart-crafts.md.
+    parts: Mapped[list["CraftPart"]] = relationship(back_populates="craft")
     # Pin or area for the map. Missing on posts saved before that table
     # existed; those still have latitude and longitude on this row.
     # See docs/adr/014-map.md.
     location_detail: Mapped["CraftLocation | None"] = relationship(
         back_populates="craft", uselist=False
+    )
+    # Optional answers that depend on the category. A new table, so they
+    # are not columns on crafts. See docs/adr/016-category-fields.md.
+    category_fields: Mapped[list["CraftCategoryField"]] = relationship(
+        back_populates="craft"
     )
 
 
@@ -132,6 +140,33 @@ class CraftDetail(Base):
     craft: Mapped[Craft] = relationship(back_populates="detail")
 
 
+class CraftCategoryField(Base):
+    """One optional answer for the category of one craft.
+
+    A new table, so create_all adds it on the database that is already
+    deployed. A new column on crafts, or on craft_details, would not be
+    added. The craft's category says which list the key belongs to.
+    Empty answers are not stored. See docs/adr/016-category-fields.md.
+    """
+
+    __tablename__ = "craft_category_fields"
+    __table_args__ = (
+        UniqueConstraint("craft_id", "field_key", name="uq_craft_category_field"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    craft_id: Mapped[int] = mapped_column(
+        ForeignKey("crafts.id", ondelete="CASCADE"),
+        index=True,
+    )
+    # A key from the catalog, such as "fiber" or "clay_type".
+    field_key: Mapped[str] = mapped_column(String(40))
+    # The chosen option, or the short text the person typed for Other.
+    value: Mapped[str] = mapped_column(String(80))
+
+    craft: Mapped[Craft] = relationship(back_populates="category_fields")
+
+
 class CraftImage(Base):
     """One uploaded photo.
 
@@ -153,6 +188,29 @@ class CraftImage(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
     craft: Mapped[Craft] = relationship(back_populates="images")
+
+
+class CraftPart(Base):
+    """One piece of a craft that is made of more than one part.
+
+    A new table, so create_all adds it on the database that is already
+    running. A column on crafts would not be added. A craft with no rows
+    here is a single piece and publishes the same way as before.
+    position 0 is the first part the poster typed. See
+    docs/adr/015-multipart-crafts.md.
+    """
+
+    __tablename__ = "craft_parts"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    craft_id: Mapped[int] = mapped_column(ForeignKey("crafts.id"), index=True)
+    position: Mapped[int] = mapped_column(Integer, default=0)
+    name: Mapped[str] = mapped_column(String(80))
+    material: Mapped[str] = mapped_column(String(80), default="")
+    color: Mapped[str] = mapped_column(String(80), default="")
+    details: Mapped[str] = mapped_column(String(400), default="")
+
+    craft: Mapped[Craft] = relationship(back_populates="parts")
 
 
 class CraftLocation(Base):

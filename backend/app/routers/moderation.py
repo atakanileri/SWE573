@@ -17,6 +17,7 @@ from fastapi import APIRouter, Depends, HTTPException, Response
 from sqlalchemy.orm import Session as DbSession
 
 from app.auth import get_current_user, is_admin
+from app.category_fields import delete_category_fields
 from app.database import get_db
 from app.models import (
     Craft,
@@ -29,6 +30,7 @@ from app.models import (
     Report,
     User,
 )
+from app.parts import delete_parts
 from app.schemas import AdminReportOut, ModeratedCraftOut
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
@@ -206,11 +208,13 @@ def delete_any_craft(
     if detail is not None:
         db.delete(detail)
     db.query(CraftDetail).filter(CraftDetail.craft_id == craft.id).delete()
+    delete_category_fields(db, craft.id)
     db.query(Favorite).filter(Favorite.craft_id == craft.id).delete()
     db.query(Report).filter(Report.craft_id == craft.id).delete()
     db.query(CraftImage).filter(CraftImage.craft_id == craft.id).delete()
     db.query(CraftStory).filter(CraftStory.craft_id == craft.id).delete()
     db.query(CraftComment).filter(CraftComment.craft_id == craft.id).delete()
+    delete_parts(db, craft.id)
     db.delete(craft)
     db.commit()
     return Response(status_code=204)
