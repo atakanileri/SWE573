@@ -792,6 +792,7 @@ function fillDetail(craft, preview) {
     '<div class="by">Posted by ' + esc(craft.author_name || (me && me.display_name) || "") + "</div>" +
     draftHint +
     '<div class="kv"><b>Category</b>' + esc(craft.category || "—") + "</div>" +
+    categoryFieldLines(craft) +
     '<div class="kv"><b>Tags</b>' + (tags || "—") + "</div>" +
     description +
     sizeHtml(craft) +
@@ -1188,6 +1189,7 @@ async function loadFormPhotos(craft) {
 async function openForm(craft) {
   // Ask again so a name an admin just approved is on the picker.
   await loadMeta();
+  await loadCategoryFieldCatalog();
   document.querySelectorAll("#vForm .f").forEach(function (field) { field.classList.remove("err"); });
   $("formErrors").className = "form-errors hide";
   $("formErrors").textContent = "";
@@ -1251,6 +1253,7 @@ async function openForm(craft) {
   $("tagProposeHint").textContent = hint;
   $("proposeCatBtn").textContent = admin ? "Add" : "Propose";
   $("proposeTagBtn").textContent = admin ? "Add" : "Propose";
+  seedCategoryFields(craft || null);
   renderSelectors();
   show("form");
   setNav(false);
@@ -1275,6 +1278,7 @@ function readForm(status) {
     description: $("iDesc").value.trim(),
     image_url: $("iPhoto").value.trim(),
     category: selectedCategory,
+    category_fields: readCategoryFields(),
     tags: selectedTags.slice(),
     height: readMeasure("iHeight"),
     width: readMeasure("iWidth"),
@@ -1447,6 +1451,7 @@ function preview() {
       _srcs: srcs,
       coverSrc: srcs[0] || "",
       category: body.category,
+      category_fields: categoryFieldsForPreview(body.category, body.category_fields),
       tags: body.tags,
       dimensions: "",
       height: Number.isNaN(body.height) ? null : body.height,

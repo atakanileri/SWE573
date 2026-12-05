@@ -135,3 +135,14 @@ As a logged-in user, I want to share my own experience with a craft, and separat
 - The backstory the author wrote on the post stays as it is.
 
 Related: FR-24, FR-25, FR-26
+
+## US-15 — Add category details
+
+As a Poster, I want a few fields that match the category I picked, so that a textile and a pot are not described with the same extra questions.
+
+- When I pick a category, I see only that category's fields. Changing the category updates the form.
+- Each field is a dropdown. Other lets me type a short answer.
+- I can leave them empty and still publish.
+- On the post, I see the answers I filled in.
+
+Related: FR-29

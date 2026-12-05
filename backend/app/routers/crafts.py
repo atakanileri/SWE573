@@ -17,6 +17,13 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session as DbSession
 
 from app.auth import get_current_user, is_admin
+from app.category_fields import (
+    catalog_public,
+    category_field_errors,
+    delete_category_fields,
+    fields_out,
+    save_category_fields,
+)
 from app.craft_details import format_dimensions, publish_dimension_errors, youtube_video_id
 from app.database import get_db
 from app.images import image_outs
@@ -32,7 +39,15 @@ from app.models import (
     User,
 )
 from app.parts import delete_parts, part_outs, replace_parts
-from app.schemas import CraftIn, CraftOut, FavoriteOut, ReportIn, ReportOut
+from app.schemas import (
+    CategoryFieldOut,
+    CategoryFieldSpec,
+    CraftIn,
+    CraftOut,
+    FavoriteOut,
+    ReportIn,
+    ReportOut,
+)
 from app.vocabulary import KIND_CATEGORY, KIND_TAG, official_names
 
 router = APIRouter(prefix="/api", tags=["crafts"])
@@ -121,6 +136,7 @@ def to_out(craft: Craft, favorited: bool, owner: bool) -> CraftOut:
         image_url=craft.image_url or "",
         images=image_outs(craft),
         category=craft.category or "",
+        category_fields=[CategoryFieldOut(**row) for row in fields_out(craft)],
         tags=list(craft.tags or []),
         dimensions=craft.dimensions or "",
         height=measured["height"],
@@ -190,6 +206,9 @@ def check_rules(body: CraftIn, db: DbSession, craft_id: int | None = None) -> No
     is rejected until the page saves a draft, uploads, and publishes.
     """
     errors: list[str] = location_errors(body)
+    # Optional. A bad key is rejected. An empty object is not an error,
+    # on a draft or on a published post.
+    errors.extend(category_field_errors(body.category, body.category_fields))
     categories = official_names(db, KIND_CATEGORY)
     tags = official_names(db, KIND_TAG)
     if not body.title:
@@ -358,6 +377,20 @@ def tags(
     return official_names(db, KIND_TAG)
 
 
+@router.get("/category-fields", response_model=dict[str, list[CategoryFieldSpec]])
+def category_fields(
+    _user: Annotated[User, Depends(get_current_user)],
+) -> dict[str, list[dict]]:
+    """Dropdowns for each category that has extra fields.
+
+    The form asks for this when a craft is opened, then shows only the
+    list for the category the person picked. Other is the last option.
+    Metalwork is included. It appears on the form only after that name
+    is an official category and the person picks it.
+    """
+    return catalog_public()
+
+
 @router.get("/crafts", response_model=list[CraftOut])
 def list_crafts(
     user: Annotated[User, Depends(get_current_user)],
@@ -483,6 +516,7 @@ def create_craft(
     db.flush()
     save_location_detail(db, craft, body)
     replace_parts(db, craft, body.parts)
+    save_category_fields(db, craft, body.category, body.category_fields)
     db.commit()
     db.refresh(craft)
     return to_out(craft, False, True)
@@ -520,6 +554,7 @@ def update_craft(
     apply_fields(craft, body)
     save_location_detail(db, craft, body)
     replace_parts(db, craft, body.parts)
+    save_category_fields(db, craft, body.category, body.category_fields)
     db.commit()
     db.refresh(craft)
     return to_out(craft, craft.id in _favorite_ids(db, user.id), True)
@@ -549,6 +584,7 @@ def delete_craft(
     if craft.author_id != user.id:
         raise HTTPException(status_code=403, detail="You can only delete your own posts.")
     remove_location_detail(db, craft.id)
+    delete_category_fields(db, craft.id)
     db.query(CraftDetail).filter(CraftDetail.craft_id == craft.id).delete()
     db.query(Favorite).filter(Favorite.craft_id == craft.id).delete()
     db.query(Report).filter(Report.craft_id == craft.id).delete()

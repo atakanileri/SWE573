@@ -94,6 +94,12 @@ The rows live in `craft_stories` and `craft_comments`. Each row is `craft_id`, `
 
 These are new tables on purpose. `create_all` creates a table that is missing. It would not add a column on `crafts` on the Render database. ADR 012 is the note for issue #28. The routes are in `backend/app/routers/contributions.py`.
 
+### Category fields are a new table
+
+When the poster picks Textiles, Pottery, Carving, Jewelry, Painting, Embroidery, or Metalwork, the form shows three optional dropdowns for that category. Other reveals a short text box. Empty answers do not block publishing. The filled ones are shown on the post.
+
+The rows live in `craft_category_fields`: `craft_id`, `field_key`, and `value`. They are not columns on `crafts` or on `craft_details`. The form block is `frontend/category-fields.js`, separate from the size section. ADR 016 is the note for issue #29.
+
 ### Visits are a new table
 
 A visit is a row in `visits`: a short page name and `created_at`. There is no IP address and no user id. `POST /api/visits` writes the row and does not need a login. `GET /api/admin/analytics` is admin only and returns visits, new users, and new published posts, each as a total plus the last 7 days and the last 30 days. It also returns `days`, one object per UTC date for the last 30 dates, with zeros on quiet days. The page draws that list as an inline SVG. Drafts and hidden posts are not counted. The `counter` table is not read. ADR 010 is the note for issue #17.
@@ -102,7 +108,7 @@ A visit is a row in `visits`: a short page name and `created_at`. There is no IP
 
 Startup creates tables with SQLAlchemy `create_all`. That creates a table that is missing. It does not add a column to a table that already exists. The live site is Render Postgres, and that database already has `users` and `crafts` from the first deploy.
 
-So a new column, such as a `role` on `users` or a new flag on `crafts`, would show up in a fresh SQLite file and would stay missing on the deployed database until someone dropped it. The rule for this release is: a new idea is a new table, or it reuses a column that is already there. Drafts reused `status`. Tags, the admin flag, visits, photos, stories, comments, structured size (`craft_details`, ADR 013), the map's pin-or-area choice (`craft_locations`, ADR 014), and craft parts (`craft_parts`, ADR 015) are new tables. `constants.py` is only the starter list copied into `vocabulary` when a name is missing. The same startup step makes sure the demo account has an `admins` row, including when the sample crafts are not inserted again.
+So a new column, such as a `role` on `users` or a new flag on `crafts`, would show up in a fresh SQLite file and would stay missing on the deployed database until someone dropped it. The rule for this release is: a new idea is a new table, or it reuses a column that is already there. Drafts reused `status`. Tags, the admin flag, visits, photos, stories, comments, structured size (`craft_details`, ADR 013), the map's pin-or-area choice (`craft_locations`, ADR 014), craft parts (`craft_parts`, ADR 015), and category-specific answers (`craft_category_fields`, ADR 016) are new tables. `constants.py` is only the starter list copied into `vocabulary` when a name is missing. The same startup step makes sure the demo account has an `admins` row, including when the sample crafts are not inserted again.
 
 `database.py` says the same thing at the top of the file. ADR 007 is where the deploy decision is written, including the choice not to add Alembic yet. Deleting the local file, or the Render database, is how a real column change would be applied while the data is still sample data.
 
