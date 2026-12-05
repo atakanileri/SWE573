@@ -52,11 +52,14 @@ The tests do not start Postgres. `test_render_postgres_url_names_the_driver` onl
 
 `backend/tests/test_email.py` is email verification (FR-30). Register does not return a token, and login is 403 until the link is opened. The link works once. An expired token and an unknown token are refused. Resend is 429 inside a minute, then a new token replaces the old one. The seeded account, and a user inserted with no `email_verifications` row, can still log in. The SMTP password is not in the log. Other tests call `register` in `test_api.py`, which opens the link before it logs in.
 
+`backend/tests/test_colors.py` is the colors text (FR-31). A value such as `clay #c2755a` is stored as that string. Search finds it by the name and by the hex. The seeded kilim is still `Madder red, indigo, natural`, and a search for madder finds that post. A draft is not in the public search. Publishing with colors empty is still 422, and that draft is left unchanged. The wheel is `frontend/colors.js`. Pytest does not click it.
+
 ## What they do not cover, and why
 
 I kept the tests on the API. There is no browser runner, so these are not checked by pytest:
 
 - The preview button. It only opens the popup with what is typed (`frontend/app.js`).
+- The color wheel on the craft form. `test_colors.py` checks the stored string and search. It does not open `<input type="color">`.
 - Layout on a phone. The CSS has two breakpoints. I have not written a test for that, and I have not recorded a phone pass in the user tests below.
 - Accessibility beyond what happens to be in the HTML (labels, some alt text).
 - Image resizing and password-reset email. Those are not built, so there is nothing to pass. Email verification is covered by `test_email.py`. Report review is covered by `test_reports.py`. Admin traffic numbers are covered by `test_analytics.py`. The map rules (pin, radius, who sees an exact point) are in `test_location.py`. Pytest does not open a browser, so the Leaflet page itself is not in that run. The login card is checked only as HTML: the demo account and the old "forgot password" note are not in the page.

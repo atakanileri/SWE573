@@ -41,6 +41,8 @@ A session row is the login token and an expiry (7 days). Logout deletes the row.
 
 A craft stores the post: title, description, category, tags (JSON), dimensions, colors, tools, backstory, optional note, location text, optional latitude and longitude, optional image URL, and `status`.
 
+Colors stay that one text column. The form's color picker writes a readable name and a hex into it, for example `clay #c2755a`. Typed words stay valid. Nothing new is added to the table. ADR 018.
+
 A pin or an area is a row in `craft_locations` (`mode`, `radius_km`), one per craft. The center stays in the latitude and longitude columns that were already on `crafts`. Posts saved before that table, if they have coordinates, are shown as a pin. ADR 014.
 
 ### Size, pattern, and video are a second row
@@ -108,7 +110,7 @@ A visit is a row in `visits`: a short page name and `created_at`. There is no IP
 
 Startup creates tables with SQLAlchemy `create_all`. That creates a table that is missing. It does not add a column to a table that already exists. The live site is Render Postgres, and that database already has `users` and `crafts` from the first deploy.
 
-So a new column, such as a `role` on `users` or a new flag on `crafts`, would show up in a fresh SQLite file and would stay missing on the deployed database until someone dropped it. The rule for this release is: a new idea is a new table, or it reuses a column that is already there. Drafts reused `status`. Tags, the admin flag, visits, photos, stories, comments, structured size (`craft_details`, ADR 013), the map's pin-or-area choice (`craft_locations`, ADR 014), craft parts (`craft_parts`, ADR 015), category-specific answers (`craft_category_fields`, ADR 016), and email verification (`email_verifications`, ADR 017) are new tables. `constants.py` is only the starter list copied into `vocabulary` when a name is missing. The same startup step makes sure the demo account has an `admins` row, including when the sample crafts are not inserted again.
+So a new column, such as a `role` on `users` or a new flag on `crafts`, would show up in a fresh SQLite file and would stay missing on the deployed database until someone dropped it. The rule for this release is: a new idea is a new table, or it reuses a column that is already there. Drafts reused `status`. The color picker reuses `crafts.colors` (ADR 018). Tags, the admin flag, visits, photos, stories, comments, structured size (`craft_details`, ADR 013), the map's pin-or-area choice (`craft_locations`, ADR 014), craft parts (`craft_parts`, ADR 015), category-specific answers (`craft_category_fields`, ADR 016), and email verification (`email_verifications`, ADR 017) are new tables. `constants.py` is only the starter list copied into `vocabulary` when a name is missing. The same startup step makes sure the demo account has an `admins` row, including when the sample crafts are not inserted again.
 
 `database.py` says the same thing at the top of the file. ADR 007 is where the deploy decision is written, including the choice not to add Alembic yet. Deleting the local file, or the Render database, is how a real column change would be applied while the data is still sample data.
 

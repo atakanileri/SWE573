@@ -207,7 +207,15 @@ class CraftIn(BaseModel):
         max_length=500,
         description="Optional youtube.com or youtu.be link about making or using the craft.",
     )
-    colors: str = Field(default="", max_length=200)
+    colors: str = Field(
+        default="",
+        max_length=200,
+        description=(
+            "Color names, separated by commas. A color from the picker is a "
+            "readable name and a hex, for example clay #c2755a. Plain words "
+            "are still valid."
+        ),
+    )
     tools: str = Field(default="", max_length=300)
     backstory: str = Field(default="", max_length=4000)
     note: str = Field(default="", max_length=4000)

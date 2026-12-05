@@ -172,7 +172,14 @@
 
       <div class="f" id="fCol">
         <label for="iCol">Colors <span class="req">*</span></label>
-        <input id="iCol" placeholder="Madder red, indigo, natural">
+        <div class="color-row">
+          <input id="iCol" maxlength="200" placeholder="Madder red, indigo, natural">
+          <label class="sr" for="iColorPick">Pick a color</label>
+          <input id="iColorPick" type="color" value="#c2755a">
+          <button type="button" class="b" id="addColor">Add color</button>
+        </div>
+        <div id="colorChips" class="color-chips"></div>
+        <p class="hint">Type names, separated by commas. Or pick a color: it is saved as the nearest name and the hex, for example clay #c2755a.</p>
         <div class="errmsg">Colors are required.</div>
       </div>
 
@@ -339,6 +346,7 @@
   <div class="toast" id="toast" role="status"></div>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
   <script src="/parts.js"></script>
+  <script src="/colors.js"></script>
   <script src="/app.js"></script>
   <script src="/category-fields.js"></script>
 </body>

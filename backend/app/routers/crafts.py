@@ -454,8 +454,9 @@ def list_crafts(
     if q and q.strip():
         pattern = _like(q.strip()[:100])
         # dimensions is the short size line, including posts that only have
-        # the old text. pattern is on the detail row, so it is a separate
-        # lookup and does not duplicate crafts in the list.
+        # the old text. colors is the same text column: a name, or a name
+        # plus a hex such as "clay #c2755a". pattern is on the detail row,
+        # so it is a separate lookup and does not duplicate crafts in the list.
         pattern_text = exists().where(
             CraftDetail.craft_id == Craft.id,
             CraftDetail.pattern.ilike(pattern, escape="\\"),
@@ -468,6 +469,7 @@ def list_crafts(
                 Craft.backstory.ilike(pattern, escape="\\"),
                 Craft.category.ilike(pattern, escape="\\"),
                 Craft.dimensions.ilike(pattern, escape="\\"),
+                Craft.colors.ilike(pattern, escape="\\"),
                 cast(Craft.tags, Text).ilike(pattern, escape="\\"),
                 User.display_name.ilike(pattern, escape="\\"),
                 pattern_text,

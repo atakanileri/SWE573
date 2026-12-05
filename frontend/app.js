@@ -813,7 +813,7 @@ function fillDetail(craft, preview) {
     sizeHtml(craft) +
     patternHtml(craft) +
     videoHtml(craft) +
-    '<div class="kv"><b>Colors</b>' + esc(craft.colors || "—") + "</div>" +
+    '<div class="kv"><b>Colors</b><span class="color-line">' + Colors.html(craft.colors) + "</span></div>" +
     '<div class="kv"><b>Tools</b>' + esc(craft.tools || "—") + "</div>" +
     Parts.html(craft) +
     '<div class="para"><b>Backstory</b>' + esc(craft.backstory || "—") + "</div>" +
@@ -1270,6 +1270,7 @@ async function openForm(craft) {
   $("proposeTagBtn").textContent = admin ? "Add" : "Propose";
   seedCategoryFields(craft || null);
   renderSelectors();
+  Colors.refresh();
   show("form");
   setNav(false);
   ensureFormMap();
