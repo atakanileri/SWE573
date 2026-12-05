@@ -23,7 +23,7 @@ curl -sS -X POST "$BASE/api/auth/login" \
   -w "\nHTTP %{http_code}\n"
 ```
 
-Expect `200`. The JSON has `token`, and `user` with `id`, `email`, `display_name`, and `is_admin`. On login, `note` is null. Copy the token:
+Expect `200`. The JSON has `token`, and `user` with `id`, `email`, `display_name`, and `is_admin`. On login, `note` is null. This account already exists, so it has no `email_verifications` row and can log in. A brand-new registration cannot, until the link in the next section is opened. Copy the token:
 
 ```bash
 export TOKEN=paste-the-token-here
@@ -156,7 +156,26 @@ curl -sS -X POST "$BASE/api/auth/register" \
   -w "\nHTTP %{http_code}\n"
 ```
 
-Expect `201`, with its own `token`. `note` explains that email verification is stubbed and the account can log in straight away. An email that is already registered is `409`.
+Expect `201`. The JSON is `email` and `message`. There is no `token`. The account cannot log in yet. An email that is already registered is `409`.
+
+Open the one-time link from the email. It looks like `$BASE/verify-email?token=...` and it expires in 24 hours. On a machine with `SMTP_HOST` unset, the same link is written to the server log instead of being mailed.
+
+```bash
+curl -sS "$BASE/verify-email?token=TOKEN_FROM_THE_EMAIL" -w "\nHTTP %{http_code}\n"
+```
+
+Expect `200` and a short page that says the email is verified. An expired or already-used token is `400`. Opening the same link twice is `400` the second time.
+
+Then log in as that account. An unverified login is `403`.
+
+```bash
+curl -sS -X POST "$BASE/api/auth/login" \
+  -H "Content-Type: application/json" \
+  -d '{"email":"a-new-email-you-control@example.com","password":"PASSWORD_YOU_CHOOSE"}' \
+  -w "\nHTTP %{http_code}\n"
+```
+
+Expect `200` and a `token`. If the message never arrived, `POST /api/auth/resend-verification` with `{"email":"..."}` sends another link, at most once a minute (`429` if you ask again sooner).
 
 ```bash
 export TOKEN2=paste-the-second-token-here

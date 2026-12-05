@@ -345,6 +345,8 @@ def seed(db: DbSession) -> bool:
             email=email,
             display_name=display_name,
             password_hash=hash_password(password),
+            # No email_verifications row. A user with no row is already
+            # verified, so this login keeps working. ADR 017.
             email_verified=True,
             created_at=now - timedelta(days=2),
         )

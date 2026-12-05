@@ -283,33 +283,32 @@
   <section id="vLanding" class="hide">
     <div class="landing">
       <h2>Indigenous Crafts &amp; Arts</h2>
-      <p>A community for sharing and learning about indigenous crafts from around the world. Please log in or register to see the crafts.</p>
+      <p>Log in to browse and share indigenous crafts.</p>
 
       <form id="loginForm">
         <label for="loginEmail">Email</label>
-        <input id="loginEmail" type="email" autocomplete="username" value="atakan@example.com" required>
+        <input id="loginEmail" type="email" autocomplete="username" required>
         <label for="loginPassword">Password</label>
-        <input id="loginPassword" type="password" autocomplete="current-password" value="password" required>
+        <input id="loginPassword" type="password" autocomplete="current-password" required>
         <button class="b pri" type="submit">Log in</button>
       </form>
 
       <form id="registerForm" class="hide">
         <label for="regName">Name</label>
-        <input id="regName" autocomplete="nickname" required>
+        <input id="regName" autocomplete="name" required>
         <label for="regEmail">Email</label>
-        <input id="regEmail" type="email" autocomplete="username" required>
+        <input id="regEmail" type="email" autocomplete="email" required>
         <label for="regPassword">Password</label>
         <input id="regPassword" type="password" autocomplete="new-password" minlength="6" required>
         <button class="b pri" type="submit">Create account</button>
       </form>
 
       <p id="landingError" class="banner-err hide"></p>
-      <div class="hint" id="authSwitch">
-        <button type="button" class="link" id="showRegister">Register</button>
-        <span aria-hidden="true"> · </span>
-        <span>Forgot password? Not in this prototype.</span>
+      <p id="landingNote" class="banner-ok hide"></p>
+      <div class="auth-links" id="authSwitch">
+        <button type="button" class="link" id="showRegister">Create an account</button>
+        <button type="button" class="link" id="resendVerify">Resend verification email</button>
       </div>
-      <p class="hint">Demo account: atakan@example.com / password. Email verification is skipped for now, so this login works straight away.</p>
     </div>
   </section>
 

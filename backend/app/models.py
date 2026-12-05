@@ -31,12 +31,37 @@ class User(Base):
     email: Mapped[str] = mapped_column(String(255), unique=True, index=True)
     display_name: Mapped[str] = mapped_column(String(80))
     password_hash: Mapped[str] = mapped_column(String(255))
-    # Always true in this prototype. The column is here so the check in the
-    # login route has somewhere to look once email sending exists.
+    # This column was already on `users` when the site was deployed.
+    # create_all will not add a column, and it will not change this one.
+    # Login does not read it. The check is a row in email_verifications.
+    # See docs/adr/017-email-verification.md.
     email_verified: Mapped[bool] = mapped_column(default=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
     crafts: Mapped[list["Craft"]] = relationship(back_populates="author")
+
+
+class EmailVerification(Base):
+    """One email check for one user.
+
+    A new table, so create_all adds it on the database that is already
+    deployed. A new column on users would not be added. No row means the
+    account was created before this check (the sample users, the admin, or
+    anyone who registered earlier) and that person can still log in. A row
+    with verified_at empty is waiting for the link. The email contains the
+    random token. This table stores only the SHA-256 of that token.
+    See docs/adr/017-email-verification.md.
+    """
+
+    __tablename__ = "email_verifications"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), unique=True, index=True)
+    token_hash: Mapped[str] = mapped_column(String(64), default="", index=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # The resend route refuses a second email until a minute after this.
+    sent_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
 
 class Session(Base):

@@ -13,16 +13,12 @@ from app.auth import (
     verify_password,
 )
 from app.database import get_db
+from app.email_verify import UNVERIFIED_MESSAGE, is_verified, resend, start_verification
 from app.models import Session as SessionRow
 from app.models import User
-from app.schemas import LoginIn, RegisterIn, TokenOut, UserOut
+from app.schemas import LoginIn, MessageOut, RegisterIn, RegisterOut, ResendIn, TokenOut, UserOut
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
-
-REGISTER_NOTE = (
-    "Email verification is stubbed in this prototype. "
-    "The account is marked verified straight away, so you can log in now."
-)
 
 
 def _user_out(user: User, db: DbSession) -> UserOut:
@@ -34,8 +30,8 @@ def _user_out(user: User, db: DbSession) -> UserOut:
     )
 
 
-@router.post("/register", response_model=TokenOut, status_code=201)
-def register(body: RegisterIn, db: Annotated[DbSession, Depends(get_db)]) -> TokenOut:
+@router.post("/register", response_model=RegisterOut, status_code=201)
+def register(body: RegisterIn, db: Annotated[DbSession, Depends(get_db)]) -> RegisterOut:
     email = str(body.email).lower()
     existing = db.query(User).filter(User.email == email).one_or_none()
     if existing is not None:
@@ -44,14 +40,13 @@ def register(body: RegisterIn, db: Annotated[DbSession, Depends(get_db)]) -> Tok
         email=email,
         display_name=body.display_name.strip(),
         password_hash=hash_password(body.password),
-        # Stub: see docs/adr/003-auth.md. There is no verification email.
-        email_verified=True,
+        # The old column is not the check. The pending row is. ADR 017.
+        email_verified=False,
     )
     db.add(user)
-    db.commit()
-    db.refresh(user)
-    token = create_session(db, user)
-    return TokenOut(token=token, user=_user_out(user, db), note=REGISTER_NOTE)
+    db.flush()
+    message = start_verification(db, user)
+    return RegisterOut(email=user.email, message=message)
 
 
 @router.post("/login", response_model=TokenOut)
@@ -60,12 +55,20 @@ def login(body: LoginIn, db: Annotated[DbSession, Depends(get_db)]) -> TokenOut:
     user = db.query(User).filter(User.email == email).one_or_none()
     if user is None or not verify_password(body.password, user.password_hash):
         raise HTTPException(status_code=401, detail="Email or password is wrong.")
-    if not user.email_verified:
-        raise HTTPException(
-            status_code=403, detail="Please verify your email before logging in."
-        )
+    if not is_verified(db, user):
+        raise HTTPException(status_code=403, detail=UNVERIFIED_MESSAGE)
     token = create_session(db, user)
     return TokenOut(token=token, user=_user_out(user, db))
+
+
+@router.post("/resend-verification", response_model=MessageOut)
+def resend_verification(
+    body: ResendIn, db: Annotated[DbSession, Depends(get_db)]
+) -> MessageOut:
+    status, message = resend(db, str(body.email))
+    if status != 200:
+        raise HTTPException(status_code=status, detail=message)
+    return MessageOut(message=message)
 
 
 @router.get("/me", response_model=UserOut)

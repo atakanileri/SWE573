@@ -42,6 +42,12 @@ columns that were already there. See docs/adr/014-map.md.
 Parts of one craft are a new craft_parts table, one row per part
 (name, material, color, a short detail). A craft with no rows there
 is a single piece. See docs/adr/015-multipart-crafts.md.
+Email verification is a new email_verifications table (the hash of a
+one-time token, when it expires, and when it was used). create_all
+creates it. A new column on users would not be added. A user with no
+row in that table is already verified, so the sample login and anyone
+who registered before the table existed can still log in. See
+docs/adr/017-email-verification.md.
 """
 
 import logging

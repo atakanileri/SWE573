@@ -5,6 +5,7 @@ The tables as they are in `backend/app/models.py`. A short explanation is in `do
 ```mermaid
 erDiagram
   users ||--o{ sessions : "login token"
+  users ||--o| email_verifications : "pending until the link is opened"
   users ||--o{ crafts : writes
   crafts ||--o| craft_locations : "pin or area"
   users ||--o| admins : "admin row, if any"
@@ -37,6 +38,13 @@ erDiagram
     string display_name
     string password_hash
     bool email_verified
+  }
+  email_verifications {
+    int user_id
+    string token_hash
+    datetime expires_at
+    datetime verified_at
+    datetime sent_at
   }
   sessions {
     string token
@@ -128,3 +136,5 @@ erDiagram
 `craft_stories` and `craft_comments` are flat lists on a published post. A story is one person's own experience with that craft, or a similar one. A comment is an ordinary note. Neither table has a parent id, so there are no replies. The author's backstory stays a column on `crafts`. Deleting the post deletes the rows in both tables. ADR 012.
 
 `craft_locations.mode` is `pin` or `area`. `radius_km` is only set for an area. A craft with no row there, and with latitude and longitude, is shown as a pin. ADR 014.
+
+`email_verifications` is one row per account that registered after the email check. `token_hash` is the SHA-256 of the link token. `verified_at` is empty until the link is opened. `sent_at` is the resend limit. A user with no row here is already verified. `users.email_verified` is the old column. Login does not read it. ADR 017.

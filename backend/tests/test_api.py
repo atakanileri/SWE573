@@ -5,6 +5,8 @@ has to be running. Each test gets a fresh SQLite file (see conftest.py)
 that is seeded with the sample crafts.
 """
 
+import logging
+
 DEMO_EMAIL = "atakan@example.com"
 DEMO_PASSWORD = "password"
 
@@ -19,13 +21,65 @@ def login(client, email=DEMO_EMAIL, password=DEMO_PASSWORD):
     return response.json()["token"]
 
 
-def register(client, email, name="Test User", password="secret123"):
-    response = client.post(
-        "/api/auth/register",
-        json={"email": email, "password": password, "display_name": name},
-    )
+def _verification_token(call):
+    """Run call() and pull the one-time token out of the log line.
+
+    SMTP is off in tests, so mail.py logs the link instead of sending it.
+    """
+    messages = []
+
+    class Grab(logging.Handler):
+        def emit(self, record):
+            messages.append(record.getMessage())
+
+    handler = Grab()
+    logger = logging.getLogger("crafts")
+    old_level = logger.level
+    logger.setLevel(logging.INFO)
+    logger.addHandler(handler)
+    try:
+        result = call()
+    finally:
+        logger.removeHandler(handler)
+        logger.setLevel(old_level)
+    token = ""
+    marker = "/verify-email?token="
+    for message in messages:
+        if marker in message:
+            token = message.split(marker, 1)[1].strip().split()[0]
+    assert token, messages
+    return result, token
+
+
+def register_unverified(client, email, name="Test User", password="secret123"):
+    """Create an account and return the response plus the raw email token."""
+
+    def call():
+        return client.post(
+            "/api/auth/register",
+            json={"email": email, "password": password, "display_name": name},
+        )
+
+    response, token = _verification_token(call)
     assert response.status_code == 201, response.text
-    body = response.json()
+    return response, token
+
+
+def register(client, email, name="Test User", password="secret123"):
+    """Register, open the verification link, then log in.
+
+    Other tests need a normal logged-in user. The email check itself
+    is in test_email.py.
+    """
+    _response, raw = register_unverified(client, email, name, password)
+    verified = client.get("/verify-email", params={"token": raw})
+    assert verified.status_code == 200, verified.text
+    logged_in = client.post(
+        "/api/auth/login",
+        json={"email": email, "password": password},
+    )
+    assert logged_in.status_code == 200, logged_in.text
+    body = logged_in.json()
     return body["token"], body["user"]
 
 
@@ -116,8 +170,10 @@ def test_docs_list_the_routes(client):
         "/api/counter",
         "/api/auth/register",
         "/api/auth/login",
+        "/api/auth/resend-verification",
         "/api/auth/logout",
         "/api/auth/me",
+        "/verify-email",
         "/api/categories",
         "/api/tags",
         "/api/crafts",
@@ -156,6 +212,7 @@ def test_docs_list_the_routes(client):
     assert "ContributionOut" in schemas
     assert schemas["StoryIn"]["properties"]["body"]["maxLength"] == 2000
     assert schemas["CommentIn"]["properties"]["body"]["maxLength"] == 1000
+    assert set(schemas["RegisterOut"]["properties"]) == {"email", "message"}
     assert set(schemas["AnalyticsOut"]["properties"]) == {
         "visits",
         "new_users",
@@ -176,6 +233,15 @@ def test_homepage_is_served(client):
     response = client.get("/")
     assert response.status_code == 200
     assert "Indigenous Crafts" in response.text
+    assert "Resend verification email" in response.text
+    assert "Create an account" in response.text
+    # The login card used to show the demo password and a prototype note.
+    assert "atakan@example.com" not in response.text
+    assert "Demo account" not in response.text
+    assert "Forgot password" not in response.text
+    script = client.get("/app.js")
+    assert script.status_code == 200
+    assert "verification is skipped" not in script.text
 
 
 def test_counter_starts_at_zero_and_increments(client):
@@ -235,18 +301,23 @@ def test_register_and_reject_duplicate(client):
     )
     assert response.status_code == 201, response.text
     body = response.json()
-    assert body["user"]["email"] == "new@example.com"
-    assert "stubbed" in body["note"]
+    assert body["email"] == "new@example.com"
+    assert "verification" in body["message"].lower()
+    assert "token" not in body
     assert "password_hash" not in response.text
+
+    blocked = client.post(
+        "/api/auth/login",
+        json={"email": "new@example.com", "password": "secret123"},
+    )
+    assert blocked.status_code == 403
+    assert "verify" in blocked.json()["detail"].lower()
 
     duplicate = client.post(
         "/api/auth/register",
         json={"email": "New@Example.com", "password": "secret123", "display_name": "Again"},
     )
     assert duplicate.status_code == 409
-
-    # Register already logged them in.
-    assert client.get("/api/auth/me", headers=auth(body["token"])).status_code == 200
 
 
 def test_create_craft_appears_in_the_feed(client):

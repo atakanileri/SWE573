@@ -8,7 +8,7 @@ This repo is the assignment for the class with the code SWE573 (Software Develop
 
 The site is a working version of the Indigenous Crafts & Arts website. People log in, browse a masonry feed of crafts, open a post, publish a new one, or save a draft and publish it later. They can propose a tag or category, and the demo account can approve it. There is a FastAPI backend, a database (SQLite on your machine, Postgres on the deployed site), and a plain HTML page that calls the API.
 
-Some requirements are still missing: real email verification. The demo admin can open **Traffic** for visit, new-user, and new-post counts. The form and the post page show a real map (Leaflet, OpenStreetMap). The author can set an exact pin or an area of 1 to 50 km. Other people see the pin, or only the circle. The home page is still the card grid. Publishing needs at least one photo. People can report a published post, and the demo account can dismiss the report or hide the post. A published post also has stories and comments. `docs/prototype-guide.md` explains what is here and what is not, and `docs/adr/` is where I wrote down why I picked this stack.
+A new account has to open a verification link before it can log in. Accounts that were already in the database, including the test login, can still log in. The demo admin can open **Traffic** for visit, new-user, and new-post counts. The form and the post page show a real map (Leaflet, OpenStreetMap). The author can set an exact pin or an area of 1 to 50 km. Other people see the pin, or only the circle. The home page is still the card grid. Publishing needs at least one photo. People can report a published post, and the demo account can dismiss the report or hide the post. A published post also has stories and comments. `docs/prototype-guide.md` explains what is here and what is not, and `docs/adr/` is where I wrote down why I picked this stack.
 
 The public site is deployed on Render, at the address above. Local Docker Compose still uses SQLite. Why the deployed database is Postgres is in `docs/adr/007-deploy.md`.
 
@@ -68,8 +68,16 @@ None of these are required on your own machine. The defaults are what `docker co
 | `SEED_DEMO_DATA` | No | `1` | `1` loads the sample users and crafts when the users table is empty. `0` skips that. Restarting does not insert them again. |
 | `DEMO_EMAIL` | No | `atakan@example.com` | Test account email, used when the sample data is first inserted. That account is the admin. Every startup adds an `admins` row for it if the user exists, even when the crafts are not inserted again. |
 | `DEMO_PASSWORD` | No | `password` | Test account password. This is a public class login, also written in `render.yaml`. It is not a private secret. If you pick a different one, set it in the environment of the machine that runs the app. Do not commit it. Changing it after the first boot does nothing, because the seed skips a database that already has users. |
+| `SMTP_HOST` | On Render, if you want real email | empty | SMTP server. If this is empty, the app does not send mail. It writes the verification link to the log instead, which is enough for a laptop and for the tests. |
+| `SMTP_PORT` | No | `587` | SMTP port. The app uses STARTTLS on this port. |
+| `SMTP_USER` | With `SMTP_HOST` | empty | SMTP username. For Gmail this is the Gmail address. For Brevo it is the SMTP login from the Brevo dashboard. |
+| `SMTP_PASSWORD` | With `SMTP_HOST` | empty | SMTP password. A Gmail app password, or a Brevo SMTP key. Not your normal mailbox password. Do not commit it. The app never writes it to the log. |
+| `SMTP_FROM` | With `SMTP_HOST` | falls back to `SMTP_USER` | The From address on the verification email. Brevo only delivers from a sender you have verified there. |
+| `APP_BASE_URL` | On Render, yes | `http://127.0.0.1:8000` | The site address with no path on the end. The link in the email is `{APP_BASE_URL}/verify-email?token=...`. On Render set this to `https://indigenous-crafts-69l9.onrender.com`. |
 
 `PORT` is read by the process command in the `Dockerfile`, not by Python. The others are read when the app starts.
+
+A copy of the mail variables is in `.env.example`. Copy it to `.env` (that file is gitignored) and fill it in if you want real email locally. Docker Compose reads `.env` for the values in `docker-compose.yml`. Without Docker, export them in the shell before `uvicorn`, or run `set -a; source .env; set +a`. A Gmail app password works (`SMTP_HOST=smtp.gmail.com`, port 587, `SMTP_USER` and `SMTP_FROM` set to that Gmail address). A free Brevo SMTP sender works too (`SMTP_HOST=smtp-relay.brevo.com`, port 587, the Brevo SMTP login and key, and a From address Brevo has verified). If `SMTP_HOST` is left empty, register still works: the link is in the process log.
 
 ## Tests
 

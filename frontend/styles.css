@@ -794,6 +794,27 @@ main.form h2 {
 
 .banner-err { color: var(--clay); font-size: 13px; }
 
+.banner-ok {
+  color: var(--walnut);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.auth-links {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin-top: 4px;
+}
+
+.landing a.b {
+  display: inline-block;
+  box-sizing: border-box;
+  text-align: center;
+  text-decoration: none;
+}
+
 .link {
   padding: 0;
   border: 0;

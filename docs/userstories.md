@@ -11,7 +11,7 @@ As a new visitor, I want to create an account and log in, so that I can see the 
 - I can log out, and I can reset my password if I forget it.
 - If I'm not logged in, I only see the landing, register, login and password reset pages.
 
-Related: FR-01, FR-02, FR-03, FR-04
+Related: FR-01, FR-02, FR-03, FR-04, FR-30
 
 ## US-02 — Browse and view crafts
 

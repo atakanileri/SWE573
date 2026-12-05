@@ -8,6 +8,8 @@ def client(tmp_path, monkeypatch):
     db_file = tmp_path / "test.db"
     monkeypatch.setenv("DATABASE_URL", f"sqlite:///{db_file}")
     monkeypatch.setenv("SEED_DEMO_DATA", "1")
+    # Tests read the verification link from the log. They do not send mail.
+    monkeypatch.delenv("SMTP_HOST", raising=False)
     from app.main import app
 
     with TestClient(app) as test_client:
