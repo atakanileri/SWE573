@@ -1040,6 +1040,33 @@ main.form h2 {
   pointer-events: none;
 }
 
+/* Category-specific fields (issue #29). Optional dropdowns under the picker. */
+.cat-fields {
+  margin-bottom: 18px;
+  padding: 4px 16px 8px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--linen);
+}
+.cat-fields h2 {
+  margin: 12px 0 4px;
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-style: italic;
+  font-weight: 600;
+  color: var(--ink);
+}
+.cat-fields .hint { margin: 0 0 12px; }
+.cat-fields select {
+  width: 100%;
+  margin-bottom: 0;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--ivory);
+  color: var(--ink);
+}
+.cat-other { margin-top: 8px; }
+
 /* Leaflet on the form and the post page. Colours come from the Weft variables. */
 .loc-panel {
   margin-top: 10px;

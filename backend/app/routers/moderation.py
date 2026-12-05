@@ -17,6 +17,7 @@ from fastapi import APIRouter, Depends, HTTPException, Response
 from sqlalchemy.orm import Session as DbSession
 
 from app.auth import get_current_user, is_admin
+from app.category_fields import delete_category_fields
 from app.database import get_db
 from app.models import (
     Craft,
@@ -206,6 +207,7 @@ def delete_any_craft(
     if detail is not None:
         db.delete(detail)
     db.query(CraftDetail).filter(CraftDetail.craft_id == craft.id).delete()
+    delete_category_fields(db, craft.id)
     db.query(Favorite).filter(Favorite.craft_id == craft.id).delete()
     db.query(Report).filter(Report.craft_id == craft.id).delete()
     db.query(CraftImage).filter(CraftImage.craft_id == craft.id).delete()

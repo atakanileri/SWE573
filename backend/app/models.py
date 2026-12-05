@@ -99,6 +99,11 @@ class Craft(Base):
     location_detail: Mapped["CraftLocation | None"] = relationship(
         back_populates="craft", uselist=False
     )
+    # Optional answers that depend on the category. A new table, so they
+    # are not columns on crafts. See docs/adr/016-category-fields.md.
+    category_fields: Mapped[list["CraftCategoryField"]] = relationship(
+        back_populates="craft"
+    )
 
 
 class CraftDetail(Base):
@@ -130,6 +135,33 @@ class CraftDetail(Base):
     youtube_url: Mapped[str] = mapped_column(String(500), default="")
 
     craft: Mapped[Craft] = relationship(back_populates="detail")
+
+
+class CraftCategoryField(Base):
+    """One optional answer for the category of one craft.
+
+    A new table, so create_all adds it on the database that is already
+    deployed. A new column on crafts, or on craft_details, would not be
+    added. The craft's category says which list the key belongs to.
+    Empty answers are not stored. See docs/adr/016-category-fields.md.
+    """
+
+    __tablename__ = "craft_category_fields"
+    __table_args__ = (
+        UniqueConstraint("craft_id", "field_key", name="uq_craft_category_field"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    craft_id: Mapped[int] = mapped_column(
+        ForeignKey("crafts.id", ondelete="CASCADE"),
+        index=True,
+    )
+    # A key from the catalog, such as "fiber" or "clay_type".
+    field_key: Mapped[str] = mapped_column(String(40))
+    # The chosen option, or the short text the person typed for Other.
+    value: Mapped[str] = mapped_column(String(80))
+
+    craft: Mapped[Craft] = relationship(back_populates="category_fields")
 
 
 class CraftImage(Base):
