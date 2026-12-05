@@ -100,6 +100,14 @@ Log in as `atakan@example.com` / `password`.
 
 Publishing with one of those fields still empty is rejected, and the draft stays private. A draft can be saved with no photo. A photo link is optional and is only shown when the post has no uploaded photo.
 
+## Try parts
+
+On **+ New Craft**, under **Size, pattern, and video**, the **Parts** section is optional.
+
+1. Click **Add a part**. Type a name, a material, a color, and a short detail. **Add a part** again for a second piece. **Remove** drops one.
+2. Leave the section empty when the craft is a single piece. It still publishes.
+3. Open the published post. The parts are listed under **Tools**, in the order you added them.
+
 ## Try a report
 
 1. Log in as anyone except the demo account (register a second user). Open a published post and click **Report**. Write a short reason and submit. A second report on the same post is refused while the first one is still open.

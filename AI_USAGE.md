@@ -86,9 +86,39 @@ Later tool commits are co-authored by `atakanileri`, not by `ahesteinternal`. I 
 - Level of reliance: high for the first draft of the prose. The facts are taken from the repo, the issues, pull requests #7, #20 and #21, the ADRs, a local `pytest -v` run, local calls to the API, and HTTP calls to the live site. The tool was not asked to invent a test count or an example body.
 - How it was validated and what I still have to do: the pass count in `docs/test-results.txt` is the pytest transcript. The three API examples are responses from a local run. The deployment check in the test plan is what the live host returned on 30 November 2026. Before I submit, I need to read this, put my name in, run the user-test script and fill the Result column, replace the reflection in `reports/milestone_review_m2.md`, and add the demo video link.
 
+## Multipart crafts
+
+- Tool: Cursor cloud agent.
+- Task: issue #27, FR-28. A poster can add and remove parts on the craft form. Each part has a name, a material, a color, and a short detail. The parts show on the post page. A craft with no parts still publishes. The rows are a new `craft_parts` table, because `create_all` does not add a column. ADR 015. ADR 016 is left for category-specific fields, so the form block is its own section and the list code is `frontend/parts.js`.
+- Level of reliance: major generation. The cloud agent wrote the table, the save path, the form, the tests, the ADR, and this note.
+- How it was validated and what I changed: I review this before merging. I read ADR 015 against the `create_all` limit (a new table, not a new column on `crafts` or on `craft_details`). I run `pytest -v` from `backend/` and expect `backend/tests/test_parts.py` to pass with the rest of the suite. Those tests publish with a photo and a size (height and width, plus a unit), because a published post needs both (FR-23, FR-27). I log in, add two parts, remove one, publish, and check the post page. A craft with the parts section left empty still publishes. I do not treat the generated code as correct until those checks pass.
+
 ## Stories and comments on a post
 
 - Tool: Cursor cloud agent.
 - Task: issue #28. On a published post, two flat lists. A story is a logged-in user's own experience with the same craft or a similar one. A comment is an ordinary note. Neither one is the author's backstory, and neither one has replies. New tables `craft_stories` and `craft_comments`, so `create_all` creates them. The writer can delete their own entry. An admin can delete any.
 - Level of reliance: major generation. The cloud agent wrote the routes, the section on the post page, the tests, the ADR, and this note.
 - How it was validated and what I changed: I review this before merging. The tests I expect to walk are `backend/tests/test_stories_comments.py`: create, list newest first, delete my own, cannot delete someone else's, an admin can delete, a missing token is 401, empty text is 422. The backstory field is not written by these routes. The reason for two new tables is ADR 012. Analytics is ADR 010. Photos are ADR 011. Where I disagree with the agent after that review, I change the code and I say so here.
+
+## Category-specific fields
+
+- Tool: Cursor cloud agent.
+- Task: issue #29, FR-29. When a category is picked, the form shows that category's optional dropdowns (Textiles, Pottery, Carving, Jewelry, Painting, Embroidery, Metalwork). Each dropdown has Other and a short text box. Filled answers show on the post. They do not block publishing. New table `craft_category_fields`, because `create_all` will not add columns to `crafts` or to `craft_details`. The form code is `frontend/category-fields.js`, kept out of the size section. ADR 016. ADR 015 is left for issue #27.
+- Level of reliance: major generation. The cloud agent wrote the table, the checks, the page, the tests, and this note.
+- How it was validated and what I changed: I review this before merging. The tests I expect to walk are `backend/tests/test_category_fields.py`: the lists, a publish with no answers, saved textile answers on the post, Other as typed text, a rejected long or unknown field, switching category, a rejected publish that leaves the saved answers, and Metalwork after that category is added. Publishing in those tests still saves a draft, uploads one photo, and sends a size. I also pick a category on the form and check that only that category's fields show, then Other, then the answers on the post. Where I disagree with the agent after that review, I change the code and I say so here.
+
+## Analytics chart
+
+The numbers themselves are under Admin traffic numbers above. This heading is the graph, so it is easy to find on its own.
+
+- Tool: Cursor cloud agent. Same follow-up as that section.
+- Task: `days` on `GET /api/admin/analytics`, one count per UTC day for visits, new users, and new published posts, and `drawTrafficChart` in `frontend/app.js`. The drawing is an inline SVG of those three lines for the last 30 UTC days, including a day that is zero. Chart.js was not added. ADR 010 says why the SVG is the graph.
+- Level of reliance: major generation. The tool wrote the series and the SVG.
+- How it was validated and what I still have to do: I still need to read `drawTrafficChart` and check that a quiet day sits on zero. I have not changed the drawing after the tool wrote it.
+
+## Final milestone documents
+
+- Tool: Cursor coding agent.
+- Task: the final submission index in `deliverables/README.md`, the three curl flows in `docs/api-examples.md` (draft and photo through size, parts, category answers, and an area; stories and comments; the visit rows and the admin chart data), the wiki home draft in `deliverables/WIKI_HOME.md`, and this section. No application code in this pass.
+- Level of reliance: high for the wording. The paths and the field names are taken from the routers and the schemas. I also called `GET /api/category-fields` and `GET /api/crafts?category=Textiles` on the live site, so the shapes in the examples match what is deployed. The tool was not asked to change the app.
+- How it was validated and what I still have to do: I read the curl against `backend/app/routers/` and `backend/app/schemas.py`. I still need to run the three flows myself on the live site before the demo. The wiki home is published. I still need to cut the v0.9 tag, upload the report PDF (11 December), and add the demo link (8 December). The test login is not in these files. It is on Moodle.
