@@ -1207,13 +1207,16 @@ main.form h2 {
   .part-grid { grid-template-columns: 1fr; }
 }
 
-/* Colors field. The text box stays the saved value. The wheel sits beside it. */
+/* Colors field. The text box stays the saved value.
+   Pick a color opens a wheel on the page. Add is what writes the box. */
 
 .color-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+  position: relative;
+  z-index: 2;
 }
 
 .color-row #iCol {
@@ -1222,20 +1225,72 @@ main.form h2 {
   min-width: 0;
 }
 
-.color-row input[type="color"] {
-  flex: none;
-  width: 44px;
-  height: 34px;
-  padding: 2px;
-  border: 1px solid #d4c6b0;
-  border-radius: 12px;
+.color-row > .b { flex: none; margin-right: 0; }
+
+.color-pop {
+  position: absolute;
+  z-index: 6;
+  top: calc(100% + 6px);
+  right: 0;
+  width: 196px;
+  padding: 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 16px;
   background: var(--ivory);
-  cursor: pointer;
+  box-shadow: 0 10px 28px rgba(58, 49, 40, 0.12);
 }
 
-.color-row .b { flex: none; margin-right: 0; }
+.color-pop.hide { display: none; }
 
-.f.err .color-row input { border-color: var(--clay); }
+.color-pop canvas {
+  display: block;
+  width: 168px;
+  height: 168px;
+  margin: 0 auto 8px;
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.f label.color-val {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
+  color: var(--walnut);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.color-pop input[type="range"] {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  accent-color: var(--clay);
+}
+
+.color-readout {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+  color: var(--ink);
+  font-size: 13px;
+}
+
+.color-readout .color-swatch { width: 22px; height: 22px; }
+
+.color-pop .hint { margin: 0 0 10px; }
+
+.color-pop-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.color-pop-actions .b { margin: 0; }
 
 .color-chips {
   display: flex;

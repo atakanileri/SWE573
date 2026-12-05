@@ -14,9 +14,9 @@ The deployed database is Render Postgres. Startup only runs `create_all`. That c
 
 The same `colors` string. No new column and no new table.
 
-The picker is `<input type="color">`. I did not add a color-wheel library. On macOS Chrome that control opens the system color wheel. Closing the wheel adds the color. The Add color button adds whatever the wheel is showing, which also covers a keyboard user.
+The picker is a small popup on the page, not the browser's color control. **Pick a color** opens it. The wheel is a canvas: the angle is the hue, the distance from the center is the saturation, and a slider is the lightness. A preview shows the nearest name and the hex. **Add** writes that color and closes the popup. **Cancel**, Escape, and a click outside close it and write nothing. Dragging the wheel never writes the box. The macOS color panel is non-modal and fires a change on every tiny drag, so a native `<input type="color">` filled the field with near-duplicates. The canvas behaves the same in every browser.
 
-The page keeps a short list of names in `frontend/colors.js`. The chosen hex is compared to that list by squared RGB distance. The closest name wins. A tie keeps the earlier name. The box is then updated to that name, a space, and the hex, for example `clay #c2755a`. Several colors are separated by commas, which is how the field was already written (`Madder red, indigo, natural`). If the person had already typed that exact name with no hex, the hex is filled in on that word instead of adding a second chip. The same hex is not added twice. The result has to fit in 200 characters.
+The page keeps a short list of names in `frontend/colors.js`. The chosen hex is compared to that list by squared RGB distance. The closest name wins. A tie keeps the earlier name. Add writes that name, a space, and the hex, for example `clay #c2755a`. Several colors are separated by commas, which is how the field was already written (`Madder red, indigo, natural`). The same hex, or the same name plus that hex, is not added again. The result has to fit in 200 characters.
 
 The text box stays editable. Chips are drawn from whatever is in the box, split on commas. Removing a chip rewrites the box. Search includes `crafts.colors`, so a search for the name or for the hex finds a published post. It did not look at that column before. Drafts are still excluded from the public search.
 
@@ -30,7 +30,7 @@ A new column would exist in a fresh SQLite file and be missing on Render. The te
 
 Storing the name keeps a search for "red" or "indigo" meaningful. Storing the hex keeps the swatch equal to the color that was picked, not only the nearest sample. Both fit in the old field, and a person can read the value in the database.
 
-The native control is one element. A canvas wheel would be more code than this change is worth, and it would be harder to explain.
+The canvas is a few loops in `frontend/colors.js`. No color-wheel library. One Add button is the only way a picked color is saved, so a drag cannot fill the field.
 
 ## What else I thought about
 
@@ -43,6 +43,8 @@ Storing only the nearest name. The swatch would be the sample, not the color the
 Requiring the picker and rejecting plain words. The seeded posts and anything already typed would fail the next save. Plain words stay valid.
 
 Putting the name list on the server and rewriting the string in `check_rules`. The browser is the only place the wheel exists. The server still stores the string it is given, up to 200 characters, and still demands a non-empty value to publish.
+
+`<input type="color">`, which is what the first version used. On macOS that opens the system Colors panel. The panel stays open while you drag, and the page was adding a chip on each change event. The field filled with `clay #bd9953`, `clay #bd9955`, and so on. A wheel drawn on the page does not do that.
 
 ## What I might regret
 
