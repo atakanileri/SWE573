@@ -106,3 +106,19 @@ Later tool commits are co-authored by `atakanileri`, not by `ahesteinternal`. I 
 - Task: issue #29, FR-29. When a category is picked, the form shows that category's optional dropdowns (Textiles, Pottery, Carving, Jewelry, Painting, Embroidery, Metalwork). Each dropdown has Other and a short text box. Filled answers show on the post. They do not block publishing. New table `craft_category_fields`, because `create_all` will not add columns to `crafts` or to `craft_details`. The form code is `frontend/category-fields.js`, kept out of the size section. ADR 016. ADR 015 is left for issue #27.
 - Level of reliance: major generation. The cloud agent wrote the table, the checks, the page, the tests, and this note.
 - How it was validated and what I changed: I review this before merging. The tests I expect to walk are `backend/tests/test_category_fields.py`: the lists, a publish with no answers, saved textile answers on the post, Other as typed text, a rejected long or unknown field, switching category, a rejected publish that leaves the saved answers, and Metalwork after that category is added. Publishing in those tests still saves a draft, uploads one photo, and sends a size. I also pick a category on the form and check that only that category's fields show, then Other, then the answers on the post. Where I disagree with the agent after that review, I change the code and I say so here.
+
+## Analytics chart
+
+The numbers themselves are under Admin traffic numbers above. This heading is the graph, so it is easy to find on its own.
+
+- Tool: Cursor cloud agent. Same follow-up as that section.
+- Task: `days` on `GET /api/admin/analytics`, one count per UTC day for visits, new users, and new published posts, and `drawTrafficChart` in `frontend/app.js`. The drawing is an inline SVG of those three lines for the last 30 UTC days, including a day that is zero. Chart.js was not added. ADR 010 says why the SVG is the graph.
+- Level of reliance: major generation. The tool wrote the series and the SVG.
+- How it was validated and what I still have to do: I still need to read `drawTrafficChart` and check that a quiet day sits on zero. I have not changed the drawing after the tool wrote it.
+
+## Final milestone documents
+
+- Tool: Cursor coding agent.
+- Task: the final submission index in `deliverables/README.md`, the three curl flows in `docs/api-examples.md` (draft and photo through size, parts, category answers, and an area; stories and comments; the visit rows and the admin chart data), the wiki home draft in `deliverables/WIKI_HOME.md`, and this section. No application code in this pass.
+- Level of reliance: high for the wording. The paths and the field names are taken from the routers and the schemas. I also called `GET /api/category-fields` and `GET /api/crafts?category=Textiles` on the live site, so the shapes in the examples match what is deployed. The tool was not asked to change the app.
+- How it was validated and what I still have to do: I read the curl against `backend/app/routers/` and `backend/app/schemas.py`. I still need to run the three flows myself on the live site before the demo. The wiki home is published. I still need to cut the v0.9 tag, upload the report PDF (11 December), and add the demo link (8 December). The test login is not in these files. It is on Moodle.
