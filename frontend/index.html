@@ -157,6 +157,19 @@
         </div>
       </section>
 
+      <!-- Multipart crafts (issue #27, FR-28).
+           Own section, and the list lives in parts.js, so the size block
+           above and any category-specific fields can change on their own. -->
+      <section class="craft-parts" id="craftParts">
+        <h2>Parts</h2>
+        <div class="f" id="fParts">
+          <p class="hint">Optional. Add a part when the craft is made of more than one piece. Each part has its own name, material, color, and a short detail. Leave this empty if the craft is a single piece.</p>
+          <div id="partList"></div>
+          <button type="button" class="b" id="addPart">Add a part</button>
+          <div class="errmsg">Each part needs a name. Remove a part you do not want.</div>
+        </div>
+      </section>
+
       <div class="f" id="fCol">
         <label for="iCol">Colors <span class="req">*</span></label>
         <input id="iCol" placeholder="Madder red, indigo, natural">
@@ -326,6 +339,7 @@
 
   <div class="toast" id="toast" role="status"></div>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script src="/parts.js"></script>
   <script src="/app.js"></script>
   <script src="/category-fields.js"></script>
 </body>

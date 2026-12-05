@@ -279,7 +279,24 @@ Someone else reading it gets:
 
 A radius of 0 or 51 is a 422. So is a pin that includes a radius, and an area with no center. An empty `location_text` on a publish is still a 422 even when the pin is set.
 
-## 6. Category fields — optional on `POST /api/crafts`
+## 6. Parts of a craft — `parts` on the craft
+
+Issue #27, FR-28. A craft can list its pieces. The field is `parts`, on `POST /api/crafts` and `PUT /api/crafts/{id}`, and it comes back on `GET`. Leaving it out, or sending `[]`, means the craft has no extra parts and still publishes the same way. Publishing still needs a photo and a size (height and width, or a diameter, with a unit). Parts do not replace that.
+
+Each item:
+
+```json
+{
+  "name": "Rim",
+  "material": "clay",
+  "color": "terracotta",
+  "details": "The lip of the bowl."
+}
+```
+
+The name is required. The other three can be empty. At most 12 parts. A save replaces the whole list, in the order sent. A blank name is 422, and that rejection does not wipe parts already stored. The rows are in `craft_parts`, not a new column on `crafts`. ADR 015.
+
+## 7. Category fields — optional on `POST /api/crafts`
 
 Issue #29, FR-29. `category_fields` is an object. The keys are the names from `GET /api/category-fields` for the category on the post. A value is one of the options, or up to 80 characters when the person picked Other. Leaving the object out is fine. A published post does not require these answers. ADR 016.
 

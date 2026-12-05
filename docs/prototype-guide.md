@@ -123,6 +123,8 @@ A hidden post is a craft whose `status` is `hidden`. That is the same column a d
 
 Stories and comments are only on a published post. A draft returns 400. They are two tables, not columns on `crafts`, so `create_all` creates them on the deployed database. A story does not change `backstory`. There is no parent id, so there are no replies. Both lists are newest first. ADR 012.
 
+Parts of a craft are optional. They travel on the craft body as `parts`: a name, a material, a color, and a short detail. A save replaces the whole list. `[]` means one piece, and that craft still publishes. The rows are `craft_parts`, not a new column. ADR 015.
+
 `category_fields` on a craft is optional. It is an object of answers for the category, for example `{"fiber": "Wool"}`. A value that is not one of the dropdown options is the short text from Other, up to 80 characters. The word `Other` on its own is not stored. A key that does not belong to that category is a 422. Leaving the object out does not block publishing. The response lists the filled answers with their labels, and the post page shows them. The rows are in `craft_category_fields`. ADR 016.
 
 ## How a request gets to the database

@@ -1076,7 +1076,11 @@ main.form h2 {
   border-radius: 8px;
   max-width: 100%;
 }
+/* z-index 0 keeps Leaflet's tile layers inside this box.
+   Without it they paint over the post popup. */
 .real-map {
+  position: relative;
+  z-index: 0;
   height: 240px;
   width: 100%;
   max-width: 100%;
@@ -1124,4 +1128,60 @@ main.form h2 {
   .radius-row { flex-direction: column; align-items: stretch; }
   .radius-row input[type="range"] { width: 100%; flex: none; }
   .radius-row input[type="number"] { width: 100%; max-width: 96px; }
+}
+
+/* Multipart crafts (issue #27). Own block, in the same linen and walnut. */
+.craft-parts { margin-bottom: 8px; }
+.part-card {
+  margin-top: 10px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--ivory);
+}
+.part-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 8px;
+}
+.part-label {
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: 22px;
+  line-height: 1;
+  color: var(--walnut);
+}
+.part-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 10px;
+}
+.part-grid label,
+.part-wide {
+  display: block;
+  color: var(--walnut);
+  font-weight: 500;
+  font-size: 13px;
+}
+.part-wide { margin-top: 10px; }
+.part-card textarea { min-height: 56px; }
+.parts { margin: 4px 0 8px; }
+.part-show { list-style: none; margin: 0; padding: 0; }
+.part-show li {
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+}
+.part-show .part-name {
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: 22px;
+  line-height: 1.1;
+  color: var(--ink);
+}
+.part-show .part-meta,
+.part-show .part-note { display: block; }
+.part-show .part-meta { color: var(--walnut); font-size: 13px; }
+#addPart:disabled { opacity: 0.45; cursor: not-allowed; }
+
+@media (max-width: 640px) {
+  .part-grid { grid-template-columns: 1fr; }
 }

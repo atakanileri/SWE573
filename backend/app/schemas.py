@@ -97,6 +97,37 @@ class LoginIn(BaseModel):
     password: str
 
 
+class CraftPartIn(BaseModel):
+    """One piece of a craft that has more than one part.
+
+    The name is required. Material, color, and the short detail can be
+    empty. A craft with no extra parts sends [] or leaves `parts` out.
+    """
+
+    name: str = Field(min_length=1, max_length=80)
+    material: str = Field(default="", max_length=80)
+    color: str = Field(default="", max_length=80)
+    details: str = Field(default="", max_length=400)
+
+    @field_validator("name", "material", "color", "details", mode="before")
+    @classmethod
+    def strip_part(cls, value: object) -> object:
+        if value is None:
+            return ""
+        if isinstance(value, str):
+            return value.strip()
+        return value
+
+
+class CraftPartOut(BaseModel):
+    """One part, in the order the poster saved it. No email, no ids."""
+
+    name: str
+    material: str
+    color: str
+    details: str
+
+
 class CraftIn(BaseModel):
     """A craft post.
 
@@ -182,6 +213,15 @@ class CraftIn(BaseModel):
         ge=1,
         le=50,
         description="Kilometers for an area, from 1 to 50. Leave empty for a pin.",
+    )
+    parts: list[CraftPartIn] = Field(
+        default_factory=list,
+        max_length=12,
+        description=(
+            "Optional pieces of this craft. Each has a name, a material, a color, "
+            "and a short detail. Send [] when the craft is one piece. "
+            "A save replaces the whole list."
+        ),
     )
     status: Literal["published", "draft"] = "published"
 
@@ -363,6 +403,8 @@ class CraftOut(BaseModel):
     # True when the logged-in user wrote this post. The UI uses it for Edit.
     owner: bool
     favorited: bool
+    # Empty when the craft is one piece. Order is the order the poster saved.
+    parts: list[CraftPartOut] = Field(default_factory=list)
     created_at: datetime
 
 

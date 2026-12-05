@@ -16,10 +16,20 @@ erDiagram
   crafts ||--o{ favorites : "saved on"
   crafts ||--o{ reports : "filed on"
   crafts ||--o| craft_details : "size, pattern, video"
+  crafts ||--o{ craft_parts : "optional pieces"
   crafts ||--o{ craft_category_fields : "optional category answers"
   crafts ||--o{ craft_stories : "stories on"
   crafts ||--o{ craft_comments : "comments on"
   crafts ||--o{ craft_images : "photos, cover first"
+
+  craft_parts {
+    int craft_id
+    int position
+    string name
+    string material
+    string color
+    string details
+  }
 
   users {
     int id
@@ -112,6 +122,8 @@ erDiagram
 `craft_category_fields` holds the optional answers for one category, one row per filled field (`field_key`, `value`). Empty answers are not stored. Deleting the post deletes the rows. ADR 016.
 
 `craft_details` is optional and there is at most one row per craft. A post from before that table has no row. The page then shows `crafts.dimensions`, the old text. A new post still writes a short line into that column, such as `120 × 180 cm`. Height, width, depth, diameter, the unit, the pattern, and the YouTube link are the columns on `craft_details`. ADR 013.
+
+`craft_parts` is optional and there is one row per piece. The columns are `name`, `material`, `color`, `details`, and `position`. No rows means the craft is one piece. ADR 015.
 
 `craft_stories` and `craft_comments` are flat lists on a published post. A story is one person's own experience with that craft, or a similar one. A comment is an ordinary note. Neither table has a parent id, so there are no replies. The author's backstory stays a column on `crafts`. Deleting the post deletes the rows in both tables. ADR 012.
 

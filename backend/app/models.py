@@ -93,6 +93,9 @@ class Craft(Base):
         uselist=False,
     )
     images: Mapped[list["CraftImage"]] = relationship(back_populates="craft")
+    # Extra pieces of this craft. None of these rows means one piece.
+    # See docs/adr/015-multipart-crafts.md.
+    parts: Mapped[list["CraftPart"]] = relationship(back_populates="craft")
     # Pin or area for the map. Missing on posts saved before that table
     # existed; those still have latitude and longitude on this row.
     # See docs/adr/014-map.md.
@@ -185,6 +188,29 @@ class CraftImage(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
     craft: Mapped[Craft] = relationship(back_populates="images")
+
+
+class CraftPart(Base):
+    """One piece of a craft that is made of more than one part.
+
+    A new table, so create_all adds it on the database that is already
+    running. A column on crafts would not be added. A craft with no rows
+    here is a single piece and publishes the same way as before.
+    position 0 is the first part the poster typed. See
+    docs/adr/015-multipart-crafts.md.
+    """
+
+    __tablename__ = "craft_parts"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    craft_id: Mapped[int] = mapped_column(ForeignKey("crafts.id"), index=True)
+    position: Mapped[int] = mapped_column(Integer, default=0)
+    name: Mapped[str] = mapped_column(String(80))
+    material: Mapped[str] = mapped_column(String(80), default="")
+    color: Mapped[str] = mapped_column(String(80), default="")
+    details: Mapped[str] = mapped_column(String(400), default="")
+
+    craft: Mapped[Craft] = relationship(back_populates="parts")
 
 
 class CraftLocation(Base):

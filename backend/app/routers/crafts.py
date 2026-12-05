@@ -38,6 +38,7 @@ from app.models import (
     Report,
     User,
 )
+from app.parts import delete_parts, part_outs, replace_parts
 from app.schemas import (
     CategoryFieldOut,
     CategoryFieldSpec,
@@ -157,6 +158,7 @@ def to_out(craft: Craft, favorited: bool, owner: bool) -> CraftOut:
         radius_km=location["radius_km"],
         circle_latitude=location["circle_latitude"],
         circle_longitude=location["circle_longitude"],
+        parts=part_outs(craft),
         status=craft.status,
         card_height=craft.card_height or 240,
         author_name=craft.author.display_name,
@@ -513,6 +515,7 @@ def create_craft(
     # The location row uses the craft id, so the craft has to be inserted first.
     db.flush()
     save_location_detail(db, craft, body)
+    replace_parts(db, craft, body.parts)
     save_category_fields(db, craft, body.category, body.category_fields)
     db.commit()
     db.refresh(craft)
@@ -550,6 +553,7 @@ def update_craft(
     check_rules(body, db, craft.id)
     apply_fields(craft, body)
     save_location_detail(db, craft, body)
+    replace_parts(db, craft, body.parts)
     save_category_fields(db, craft, body.category, body.category_fields)
     db.commit()
     db.refresh(craft)
@@ -587,6 +591,7 @@ def delete_craft(
     db.query(CraftImage).filter(CraftImage.craft_id == craft.id).delete()
     db.query(CraftStory).filter(CraftStory.craft_id == craft.id).delete()
     db.query(CraftComment).filter(CraftComment.craft_id == craft.id).delete()
+    delete_parts(db, craft.id)
     db.delete(craft)
     db.commit()
     return Response(status_code=204)
