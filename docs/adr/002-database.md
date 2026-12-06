@@ -4,7 +4,7 @@ Status: accepted for the first prototype (November 2026). Local runs and Docker 
 
 ## What I had to decide
 
-The posts, users and the little counter have to live in a real database, not in a JavaScript array that disappears on refresh. Issue #6 mentions MySQL, PostgreSQL or MongoDB as options to look at.
+The posts and the users have to live in a real database, not in a JavaScript array that disappears on refresh. Issue #6 mentions MySQL, PostgreSQL or MongoDB as options to look at.
 
 ## What I picked
 
@@ -19,7 +19,7 @@ I wanted a database I can open and explain, without running a second service. SQ
 
 SQLAlchemy is the layer between the Python objects and the SQL. If I later switch to PostgreSQL, the models stay similar and I mostly change the URL. That is the "good reason" I would give for not starting on Postgres today: I can move, and I didn't want a database container in the first demo.
 
-The counter is a row in a table (`counter`, always id 1). GET reads it, POST adds one and commits. If that number changes and stays changed after a refresh, the request really reached the database.
+The first prototype also kept a one-row `counter` table so a click could prove a request reached the database. In December 2026 I removed `GET /api/counter` and `POST /api/counter`. The page no longer called them. I did not drop the table. A database that already has it keeps the row. Startup does not read it.
 
 ## What else I thought about
 

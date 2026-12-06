@@ -24,7 +24,6 @@ The API is split by topic under `backend/app/routers/`:
 - `proposals.py` — propose a tag or category, approve, reject
 - `moderation.py` — the admin report queue, hide, restore, delete
 - `analytics.py` — one visit row, and the admin traffic numbers
-- `counter.py` — the old demo endpoint that proves a request reached the database
 - `health.py` — `GET /health`
 
 SQLAlchemy sits between those routes and the database (`backend/app/database.py`, `backend/app/models.py`). Pydantic models in `schemas.py` are the JSON that `/docs` shows. A craft response has `author_name`. It does not have the author's email.
@@ -33,7 +32,7 @@ Docker is the way to start that one process. Compose is a single service and a S
 
 ## Data model
 
-The tables are `users`, `sessions`, `email_verifications`, `crafts`, `craft_details`, `craft_parts`, `craft_locations`, `craft_images`, `craft_stories`, `craft_comments`, `favorites`, `reports`, `vocabulary`, `admins`, `visits`, and `counter`. The picture is in [the data model diagram](diagrams/data-model.md).
+The tables are `users`, `sessions`, `email_verifications`, `crafts`, `craft_details`, `craft_parts`, `craft_locations`, `craft_images`, `craft_stories`, `craft_comments`, `favorites`, `reports`, `vocabulary`, `admins`, and `visits`. The picture is in [the data model diagram](diagrams/data-model.md). An older database may still have a `counter` table from the demo button. The app does not read it, and startup does not drop it.
 
 A person has an email, a display name, and a password hash. Whether they may log in is a row in `email_verifications`, not a new column. No row means the account already existed and can log in. A pending row means they still have to open the link. ADR 017. The old `email_verified` column stays on `users` because it was already there. Login does not read it.
 
@@ -104,7 +103,7 @@ The rows live in `craft_category_fields`: `craft_id`, `field_key`, and `value`. 
 
 ### Visits are a new table
 
-A visit is a row in `visits`: a short page name and `created_at`. There is no IP address and no user id. `POST /api/visits` writes the row and does not need a login. `GET /api/admin/analytics` is admin only and returns visits, new users, and new published posts, each as a total plus the last 7 days and the last 30 days. It also returns `days`, one object per UTC date for the last 30 dates, with zeros on quiet days. The page draws that list as an inline SVG. Drafts and hidden posts are not counted. The `counter` table is not read. ADR 010 is the note for issue #17.
+A visit is a row in `visits`: a short page name and `created_at`. There is no IP address and no user id. `POST /api/visits` writes the row and does not need a login. `GET /api/admin/analytics` is admin only and returns visits, new users, and new published posts, each as a total plus the last 7 days and the last 30 days. It also returns `days`, one object per UTC date for the last 30 dates, with zeros on quiet days. The page draws that list as an inline SVG. Drafts and hidden posts are not counted. ADR 010 is the note for issue #17.
 
 ## Why features add a table or reuse a field
 

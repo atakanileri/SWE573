@@ -1,7 +1,6 @@
 """Tables for the prototype.
 
-One row in `counter` is the little proof-the-API-works number.
-It is not site traffic. A page view is a row in `visits`.
+A page view is a row in `visits`.
 Craft posts, users, sessions, favorites and reports are the rest.
 Categories and tags live in `vocabulary`. Who is an admin lives in
 `admins`, not as a column on the user. See docs/adr/008-tag-approval.md.
@@ -380,25 +379,12 @@ class Admin(Base):
     user: Mapped[User] = relationship()
 
 
-class Counter(Base):
-    """Single-row table. id is always 1.
-
-    This is the old demo button that proves a request hit the database.
-    It is not site traffic. Visits live in `visits`.
-    """
-
-    __tablename__ = "counter"
-
-    id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    value: Mapped[int] = mapped_column(Integer, default=0)
-
-
 class Visit(Base):
     """One page view.
 
     A new table, so create_all adds it on the database that is already
     running. The row is a short page name and a time. There is no IP
-    address and no user id. The counter table is not used for this.
+    address and no user id.
     """
 
     __tablename__ = "visits"

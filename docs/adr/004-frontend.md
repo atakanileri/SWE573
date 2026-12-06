@@ -1,6 +1,6 @@
 # ADR 004 — A plain page that follows the mockup
 
-Status: accepted for the prototype (November 2026). The counter pill described below is no longer on the header or the login card. `GET /api/counter` and `POST /api/counter` are still in the API. Try them from `/docs`.
+Status: accepted for the prototype (November 2026). The counter pill described below was removed from the page, and in December 2026 the two `/api/counter` routes were removed as well.
 
 ## What I had to decide
 
@@ -18,7 +18,7 @@ FastAPI serves those files. There is no npm build.
 
 The grey diagonal box is the placeholder from the mockup. If a post has an image URL, the page shows that image and falls back to the placeholder when the link is broken. Sample posts have no image URL, so the feed looks like the mockup screenshots.
 
-The "API counter" pill is not in the mockup. I added it on the header and on the login card so a click is visible proof that the API works, including before anyone logs in.
+The "API counter" pill is not in the mockup. I added it on the header and on the login card so a click was visible proof that the API works, including before anyone logs in. The page no longer has that button, and the routes are gone.
 
 ## Why
 

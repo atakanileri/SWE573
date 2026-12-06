@@ -17,10 +17,6 @@ class HealthOut(BaseModel):
     status: str
 
 
-class CounterOut(BaseModel):
-    count: int
-
-
 class VisitIn(BaseModel):
     """A page name for one visit. The route only keeps a short known name."""
 
@@ -52,7 +48,7 @@ class AnalyticsOut(BaseModel):
     """Traffic numbers for the admin page.
 
     `new_posts` counts crafts whose status is published. Drafts and hidden
-    posts are left out. Visits are rows in `visits`, not the demo counter.
+    posts are left out. Visits are rows in `visits`.
     `days` is the last 30 UTC dates, oldest first, including quiet days.
     """
 

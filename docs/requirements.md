@@ -150,7 +150,7 @@ FR-31 is the color picker on the craft form. The Colors box stays the existing `
 
 Implemented. An admin opens **Traffic** in the account menu and sees three numbers: visits, new users, and new published posts. Each number is a total, the last 7 days, and the last 30 days. The same page draws those three counts per UTC day for the last 30 dates, including days that are zero.
 
-A visit is one row in the new `visits` table: a short page name and a timestamp. No IP address and no user id are stored. `POST /api/visits` writes that row and does not need a login, because the landing page counts too. `create_all` creates the table on the database that is already running. The old demo counter is a different table and is not these numbers.
+A visit is one row in the new `visits` table: a short page name and a timestamp. No IP address and no user id are stored. `POST /api/visits` writes that row and does not need a login, because the landing page counts too. `create_all` creates the table on the database that is already running. The old demo counter routes (`GET /api/counter` and `POST /api/counter`) were removed. They were a different table and were not these numbers. The table is left in place on a database that already has it.
 
 A new user is a row in `users`, by `created_at`. A new post is a `crafts` row whose status is `published`, also by `created_at`. Drafts and hidden posts are left out. There is no `published_at` column, because `create_all` would not add one.
 

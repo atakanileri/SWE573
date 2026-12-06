@@ -34,7 +34,7 @@ Frankfurt is closer to Istanbul than Oregon, which is Render's default region. T
 
 ## What else I thought about
 
-SQLite on the Render disk, and re-seeding whenever the users table is empty. Fewer moving parts, and the test login would come back after every spin-down. Anything a person posted during the demo would vanish the next time the free service slept. That fails the "the counter still has the number after a restart" story, and it fails a grader who publishes a craft and comes back later. I would only accept this if Postgres were unavailable on the free plan. It is available.
+SQLite on the Render disk, and re-seeding whenever the users table is empty. Fewer moving parts, and the test login would come back after every spin-down. Anything a person posted during the demo would vanish the next time the free service slept. That fails a grader who publishes a craft and comes back later. I would only accept this if Postgres were unavailable on the free plan. It is available.
 
 A persistent disk on the web service, with the SQLite file on it. Render does not sell that on the free plan.
 

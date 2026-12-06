@@ -167,7 +167,6 @@ def test_docs_list_the_routes(client):
     paths = spec.json()["paths"]
     expected = [
         "/health",
-        "/api/counter",
         "/api/auth/register",
         "/api/auth/login",
         "/api/auth/resend-verification",
@@ -202,8 +201,7 @@ def test_docs_list_the_routes(client):
     ]
     for path in expected:
         assert path in paths, path
-    assert "get" in paths["/api/counter"]
-    assert "post" in paths["/api/counter"]
+    assert "/api/counter" not in paths
     assert "post" in paths["/api/visits"]
     assert "get" in paths["/api/admin/analytics"]
     schemas = spec.json()["components"]["schemas"]
@@ -242,22 +240,6 @@ def test_homepage_is_served(client):
     script = client.get("/app.js")
     assert script.status_code == 200
     assert "verification is skipped" not in script.text
-
-
-def test_counter_starts_at_zero_and_increments(client):
-    first = client.get("/api/counter")
-    assert first.status_code == 200
-    assert first.json() == {"count": 0}
-
-    bumped = client.post("/api/counter")
-    assert bumped.status_code == 200
-    assert bumped.json() == {"count": 1}
-
-    again = client.post("/api/counter")
-    assert again.json()["count"] == 2
-
-    # GET reads the same row, it does not reset it.
-    assert client.get("/api/counter").json()["count"] == 2
 
 
 def test_crafts_require_login(client):

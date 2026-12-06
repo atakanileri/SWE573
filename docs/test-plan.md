@@ -26,11 +26,11 @@ Python 3.12, and the packages pinned in `backend/requirements.txt`. The same sys
 
 ## Result of the run on 6 December 2026
 
-I ran `pytest -v` in `backend/` on 6 December 2026. **113 passed**, and there was 1 warning. The warning comes from Starlette's test client importing `httpx`. It is not a failed test.
+I ran `pytest -v` in `backend/` on 6 December 2026, after `GET /api/counter` and `POST /api/counter` were removed. **112 passed**, and there was 1 warning. The warning comes from Starlette's test client importing `httpx`. It is not a failed test.
 
 The transcript is `docs/test-results.txt`. The paths in that file are the machine I ran it on. The pass/fail lines are the result.
 
-The same day I ran `docker compose run --rm --build web pytest -v` from the repo root. That was also 113 passed, with the same warning.
+The same day I ran `docker compose run --rm --build web pytest -v` from the repo root. That was also 112 passed, with the same warning.
 
 An earlier run, on 30 November 2026 against commit `46f2bbf` (report review, pull request #22), was 39 passed. The suite has grown since then.
 
@@ -38,7 +38,7 @@ The tests do not start Postgres. `test_render_postgres_url_names_the_driver` onl
 
 ## What the unit tests cover
 
-`backend/tests/test_api.py` is the main flow: health, the `/docs` page, the homepage, the counter, login required for crafts, the seeded feed, a wrong password, register and a duplicate email, creating a post, the location and official-tag rules, a private draft, edit and delete permissions, search and filters, favorite and report, logout, and the rule that `status=draft` on the public feed is rejected.
+`backend/tests/test_api.py` is the main flow: health, the `/docs` page, the homepage, login required for crafts, the seeded feed, a wrong password, register and a duplicate email, creating a post, the location and official-tag rules, a private draft, edit and delete permissions, search and filters, favorite and report, logout, and the rule that `status=draft` on the public feed is rejected.
 
 `backend/tests/test_drafts.py` is the draft story in more detail: a title is enough, an unfinished publish is rejected and the draft stays, the author can edit and then publish, search can narrow the author's own draft list, and the author can delete a draft.
 
@@ -94,7 +94,7 @@ The story: someone looks up a kilim, saves an unfinished post, finishes it, a se
 
 | # | Steps | What I expect | Result |
 |---|---|---|---|
-| 1 | Open the site in a private window, logged out. | A login card. The feed of crafts is not on the page. There is no counter button. | _(fill in)_ |
+| 1 | Open the site in a private window, logged out. | A login card. The feed of crafts is not on the page. | _(fill in)_ |
 | 2 | Log in as `atakan@example.com` / `password`. | The masonry feed. "Hand-woven Yörük kilim" is among the cards. | _(fill in)_ |
 | 3 | Open that kilim. | Title, description, backstory, tags, and the location text. The picture area is the grey placeholder. The location is a map with a pin (this sample post already had coordinates). | _(fill in)_ |
 | 4 | Search for `wool`. | Published textile posts. A draft, if you already made one, does not show up here. | _(fill in)_ |
