@@ -174,12 +174,25 @@
         <label for="iCol">Colors <span class="req">*</span></label>
         <div class="color-row">
           <input id="iCol" maxlength="200" placeholder="Madder red, indigo, natural">
-          <label class="sr" for="iColorPick">Pick a color</label>
-          <input id="iColorPick" type="color" value="#c2755a">
-          <button type="button" class="b" id="addColor">Add color</button>
+          <button type="button" class="b" id="openColor">Pick a color</button>
+          <div id="colorPop" class="color-pop hide" role="dialog" aria-label="Choose a color">
+            <canvas id="colorWheel" width="168" height="168" aria-label="Color wheel"></canvas>
+            <label class="color-val" for="colorValue">Lightness
+              <input id="colorValue" type="range" min="0" max="100" value="76">
+            </label>
+            <div class="color-readout">
+              <span id="colorPreview" class="color-swatch"></span>
+              <span id="colorReadout"></span>
+            </div>
+            <p class="hint">Drag the wheel. Nothing is added until Add.</p>
+            <div class="color-pop-actions">
+              <button type="button" class="b" id="cancelColor">Cancel</button>
+              <button type="button" class="b pri" id="confirmColor">Add</button>
+            </div>
+          </div>
         </div>
         <div id="colorChips" class="color-chips"></div>
-        <p class="hint">Type names, separated by commas. Or pick a color: it is saved as the nearest name and the hex, for example clay #c2755a.</p>
+        <p class="hint">Type names, separated by commas. Or pick a color and press Add. It is saved as the nearest name and the hex, for example clay #c2755a.</p>
         <div class="errmsg">Colors are required.</div>
       </div>
 

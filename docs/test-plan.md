@@ -59,7 +59,7 @@ The tests do not start Postgres. `test_render_postgres_url_names_the_driver` onl
 I kept the tests on the API. There is no browser runner, so these are not checked by pytest:
 
 - The preview button. It only opens the popup with what is typed (`frontend/app.js`).
-- The color wheel on the craft form. `test_colors.py` checks the stored string and search. It does not open `<input type="color">`.
+- The color wheel on the craft form. `test_colors.py` checks the stored string and search. It does not drag the canvas wheel. A color is added only by the Add button in that popup.
 - Layout on a phone. The CSS has two breakpoints. I have not written a test for that, and I have not recorded a phone pass in the user tests below.
 - Accessibility beyond what happens to be in the HTML (labels, some alt text).
 - Image resizing and password-reset email. Those are not built, so there is nothing to pass. Email verification is covered by `test_email.py`. Report review is covered by `test_reports.py`. Admin traffic numbers are covered by `test_analytics.py`. The map rules (pin, radius, who sees an exact point) are in `test_location.py`. Pytest does not open a browser, so the Leaflet page itself is not in that run. The login card is checked only as HTML: the demo account and the old "forgot password" note are not in the page.
