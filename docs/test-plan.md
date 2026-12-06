@@ -24,13 +24,15 @@ pytest -v
 
 Python 3.12, and the packages pinned in `backend/requirements.txt`. The same system requirements as the README (Git, and either Docker or Python).
 
-## Result of the run on 30 November 2026
+## Result of the run on 6 December 2026
 
-I ran `pytest -v` in `backend/` on 30 November 2026, against commit `46f2bbf` (report review, now on `main` as pull request #22). **39 passed**, and there was 1 warning. The warning comes from Starlette's test client importing `httpx`. It is not a failed test.
+I ran `pytest -v` in `backend/` on 6 December 2026. **113 passed**, and there was 1 warning. The warning comes from Starlette's test client importing `httpx`. It is not a failed test.
 
-The transcript is `docs/test-results.txt`. The paths in that file are the machine I ran it on. The pass/fail lines are the result. I ran it on commit `46f2bbf` before it was merged. It is on `main` now, as pull request #22. The live site had not listed the admin routes yet when I checked just after that merge. The milestone report still marks the feature completed, on the assumption the deploy catches up before the tag.
+The transcript is `docs/test-results.txt`. The paths in that file are the machine I ran it on. The pass/fail lines are the result.
 
-I did not re-run the Docker command for this write-up. Pull request #21 reported 35 passed from `docker compose run --rm --build web pytest -v` on 23 November 2026, before the report tests existed. The Docker command runs whatever is in the image, so after that commit is merged it is the same 39.
+The same day I ran `docker compose run --rm --build web pytest -v` from the repo root. That was also 113 passed, with the same warning.
+
+An earlier run, on 30 November 2026 against commit `46f2bbf` (report review, pull request #22), was 39 passed. The suite has grown since then.
 
 The tests do not start Postgres. `test_render_postgres_url_names_the_driver` only checks that a Render-style URL is rewritten to the psycopg driver. The live site is the place the Postgres path actually runs.
 
@@ -78,19 +80,21 @@ I called the live site, <https://indigenous-crafts-69l9.onrender.com>. This was 
 - `GET /api/crafts?status=draft` returned 400, with the message that status is only for your own posts (`mine=true`).
 - The HTML of the homepage includes My drafts, Proposals, Save as Draft, Preview, and the report dialog.
 
-The OpenAPI document on that host, checked again just after pull request #22 merged, still matched the earlier `main`: proposals and drafts were there, and `/api/admin/reports` was not. The status table counts the report feature as completed on the assumption Render deploys commit `46f2bbf` before the tag.
+The OpenAPI document on that host, checked again just after pull request #22 merged, still matched the earlier `main`: proposals and drafts were there, and `/api/admin/reports` was not. That was right after the merge.
+
+On 6 December 2026 I fetched the live `/openapi.json` again. It lists the same paths as this repo, including the admin report routes, analytics, photos, stories, comments, category fields, `POST /api/auth/resend-verification`, and `GET /verify-email`. None of those operations is marked deprecated.
 
 ## User tests
 
 Do these on the live site before the demo. Use a normal browser. The Result column is empty on purpose: I checked the API, and I did not click through this script, so I am not filling in passes I did not see.
 
-Test login: `atakan@example.com` / `password`. That account is the admin. For the proposal step, register a second account (any email you control, password at least 6 characters).
+Test login: `atakan@example.com` / `password`. That account is the admin. For the proposal step, register a second account (any email you control, password at least 6 characters) and open the verification link before you log in. Until that link is opened, login is refused. The seeded demo account can still log in.
 
 The story: someone looks up a kilim, saves an unfinished post, finishes it, a second person suggests a tag, and that second person reports a post the admin then hides or dismisses.
 
 | # | Steps | What I expect | Result |
 |---|---|---|---|
-| 1 | Open the site in a private window, logged out. | A login card. The feed of crafts is not on the page. The counter button is there. | _(fill in)_ |
+| 1 | Open the site in a private window, logged out. | A login card. The feed of crafts is not on the page. There is no counter button. | _(fill in)_ |
 | 2 | Log in as `atakan@example.com` / `password`. | The masonry feed. "Hand-woven Yörük kilim" is among the cards. | _(fill in)_ |
 | 3 | Open that kilim. | Title, description, backstory, tags, and the location text. The picture area is the grey placeholder. The location is a map with a pin (this sample post already had coordinates). | _(fill in)_ |
 | 4 | Search for `wool`. | Published textile posts. A draft, if you already made one, does not show up here. | _(fill in)_ |
@@ -98,7 +102,7 @@ The story: someone looks up a kilim, saves an unfinished post, finishes it, a se
 | 6 | + New Craft. Type only a title, for example "Child's woven belt". Save as Draft. | It is under My drafts. Browse does not show it. | _(fill in)_ |
 | 7 | Open that draft, Edit, fill the required fields (description, category Textiles, tag wool, height and width or a diameter, a unit, colors, tools, backstory, location, and at least one photo). Publish. | It leaves My drafts and shows up in the feed. Depth can stay empty. | _(fill in)_ |
 | 8 | Try to publish a new post with the location left empty. | The form rejects it. The post is not in the feed. | _(fill in)_ |
-| 9 | Log out. Register a second account. From New Craft, propose a tag such as `copper`. | It does not appear as a chip you can pick. | _(fill in)_ |
+| 9 | Log out. Register a second account, open the verification link, log in, and from New Craft propose a tag such as `copper`. | It does not appear as a chip you can pick. Login before the link is opened is refused. | _(fill in)_ |
 | 10 | Log out, log in as the demo account, open Proposals, Approve that tag. | The tag can be picked on a new post. | _(fill in)_ |
 | 11 | As the second account, open a published post, click Report, pick a reason, write a sentence, submit. Try to report that same post again. | The first report submits. The second is refused while the first is still open. | _(fill in)_ |
 | 12 | Log in as the demo account and open Reports in the account menu. | The report is in the open list, with the post title and the reporter's name. There is no email address. | _(fill in)_ |
@@ -107,4 +111,4 @@ The story: someone looks up a kilim, saves an unfinished post, finishes it, a se
 | 15 | Log out. | The feed is gone. The login card is back. | _(fill in)_ |
 | 16 | Narrow the window to a phone width, or open it on a phone. | The grid goes to one column and the form stacks. Note anything that overflows. | _(fill in)_ |
 
-If a step fails, write what you saw in Result. Steps 12 to 14 need the deploy of pull request #22. Until the live site lists `/api/admin/reports`, those steps will not be there. Issue #17 (analytics) is still expected to be missing. The map (issue #18) is on the form and the post page once this branch is deployed: a pin, or an area of 1 to 50 km. On an area, another account should see the circle and not a pin. The home page stays the card grid.
+If a step fails, write what you saw in Result. Steps 12 to 14 use the admin report routes, which are on the live `/docs` page. Traffic is in the account menu for the demo account. The map is on the form and the post page: a pin, or an area of 1 to 50 km. On an area, another account should see the circle and not a pin. The home page stays the card grid. A new account has to open the verification link before login. The seeded demo account does not.

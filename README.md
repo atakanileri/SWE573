@@ -14,13 +14,16 @@ The public site is deployed on Render, at the address above. Local Docker Compos
 
 ## System requirements
 
-To run it the way the course expects:
+I followed the commands below on Ubuntu 24.04 (kernel 6.12) on 6 December 2026.
 
 - Git
-- Docker Engine and the Docker Compose v2 plugin (the command is `docker compose`, with a space)
+- Docker Engine and Docker Compose v2. The command is `docker compose`, with a space. I used Docker Engine 29.1.3 and Compose 2.40.3. The Docker daemon has to be running before `docker compose up`. On that Ubuntu machine Compose printed a warning that buildx is not installed. The image still built, and `http://127.0.0.1:8000/health` returned `{"status":"ok"}`.
 - A web browser
+- Port 8000 free. Compose publishes `8000`, and the local server listens on `8000`.
 
-To run it without Docker: Python 3.12 and `pip`. The packages are pinned in `backend/requirements.txt`.
+To run it without Docker: Python 3.12 and `pip`. I used Python 3.12.3. The packages are pinned in `backend/requirements.txt`. On Ubuntu, `python3 -m venv` needs the `python3.12-venv` package. The Docker image is `python:3.12-slim`, so the container does not use the Python installed on the host.
+
+The shell snippets are bash. They are the same on macOS when Docker Desktop is installed and `python3` is 3.12. On Windows, use WSL so `source .venv/bin/activate` works.
 
 ## Run it with Docker
 
@@ -37,7 +40,7 @@ Then open:
 - the site: http://127.0.0.1:8000
 - the API docs (Swagger): http://127.0.0.1:8000/docs
 
-The test account is `atakan@example.com` / `password`. That account is the admin, so it can approve a tag or category proposal and review reports. The feed is already filled with sample crafts. The orange **API counter** button in the header (and on the login card) calls `POST /api/counter`. The number should go up by one each click. The same call can be tried from the `/docs` page without logging in.
+The test account is `atakan@example.com` / `password`. That account is the admin, so it can approve a tag or category proposal and review reports. The feed is already filled with sample crafts. There is no counter button on the page. `GET /api/counter` and `POST /api/counter` are still in the API. Try them from the `/docs` page without logging in. They are not the Traffic numbers.
 
 Stop it with Ctrl+C. The database file lives in a Docker volume named `craft-data`, so the posts are still there the next time you start.
 
@@ -77,11 +80,11 @@ None of these are required on your own machine. The defaults are what `docker co
 
 `PORT` is read by the process command in the `Dockerfile`, not by Python. The others are read when the app starts.
 
-A copy of the mail variables is in `.env.example`. Copy it to `.env` (that file is gitignored) and fill it in if you want real email locally. Docker Compose reads `.env` for the values in `docker-compose.yml`. Without Docker, export them in the shell before `uvicorn`, or run `set -a; source .env; set +a`. A Gmail app password works (`SMTP_HOST=smtp.gmail.com`, port 587, `SMTP_USER` and `SMTP_FROM` set to that Gmail address). A free Brevo SMTP sender works too (`SMTP_HOST=smtp-relay.brevo.com`, port 587, the Brevo SMTP login and key, and a From address Brevo has verified). If `SMTP_HOST` is left empty, register still works: the link is in the process log.
+A copy of the mail variables is in `.env.example`. Copy it to `.env` (that file is gitignored) and fill it in if you want real email locally. Docker Compose reads `.env` for the values that `docker-compose.yml` names, which are `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM`, and `APP_BASE_URL`. It does not pass `DEMO_EMAIL` or `DEMO_PASSWORD` into the container, so Compose uses the defaults in the table. Exporting `DEMO_EMAIL` and `DEMO_PASSWORD` does change a local `uvicorn` process. Without Docker, export the mail variables in the shell before `uvicorn`, or run `set -a; source .env; set +a`. A Gmail app password works (`SMTP_HOST=smtp.gmail.com`, port 587, `SMTP_USER` and `SMTP_FROM` set to that Gmail address). A free Brevo SMTP sender works too (`SMTP_HOST=smtp-relay.brevo.com`, port 587, the Brevo SMTP login and key, and a From address Brevo has verified). If `SMTP_HOST` is left empty, register still works: the link is in the process log.
 
 ## Tests
 
-The tests use a temporary SQLite file. They do not touch `crafts.db` or the Docker volume. What they cover, the manual checks for the live site, and the last result (39 passed, including report review) are in `docs/test-plan.md`. The pytest transcript is `docs/test-results.txt`.
+The tests use a temporary SQLite file. They do not touch `crafts.db` or the Docker volume. What they cover, the manual checks for the live site, and the last result (113 passed, 1 warning, on 6 December 2026) are in `docs/test-plan.md`. The pytest transcript is `docs/test-results.txt`.
 
 With Docker, from the repo root (this is the command to trust):
 
@@ -122,7 +125,7 @@ On **+ New Craft**, under **Size, pattern, and video**, the **Parts** section is
 2. Log out, log in as `atakan@example.com` / `password`, and open **Reports** in the account menu.
 3. **Dismiss** drops the report and leaves the post in the feed. **Hide post** takes it out of the feed. It then shows under **Hidden posts**, where **Restore** publishes it again and **Delete** removes it.
 
-The same calls are under **admin** in `/docs`. The routes are `POST /api/crafts/{id}/reports`, `GET /api/reports`, `GET /api/admin/reports`, `POST /api/admin/reports/{id}/dismiss`, `POST /api/admin/reports/{id}/hide`, `GET /api/admin/hidden`, `POST /api/admin/crafts/{id}/restore`, and `DELETE /api/admin/crafts/{id}`. Those routes arrived in pull request #22. The public site may take a moment to pick up the new deploy.
+The same calls are under **admin** in `/docs`. The routes are `POST /api/crafts/{id}/reports`, `GET /api/reports`, `GET /api/admin/reports`, `POST /api/admin/reports/{id}/dismiss`, `POST /api/admin/reports/{id}/hide`, `GET /api/admin/hidden`, `POST /api/admin/crafts/{id}/restore`, and `DELETE /api/admin/crafts/{id}`. Those routes are on the live `/docs` page.
 
 ## Try a story and a comment
 
@@ -147,13 +150,13 @@ Log in as `atakan@example.com` / `password`. Open the account menu and click **T
 
 The table shows visits, new users, and new published posts. Each row has a total, the last 7 days, and the last 30 days. Above the table, three lines show the same counts for each of the last 30 UTC days, including days that are zero. Opening Browse, a post, or this page writes one visit. A second account does not see **Traffic**. Calling `GET /api/admin/analytics` without the admin token is 401 with no token and 403 for a normal account.
 
-In Swagger at `/docs`, the same routes are under **analytics**: `POST /api/visits` (no login) and `GET /api/admin/analytics` (Authorize with the admin token). The counter routes are a separate demo. They are not these numbers.
+In Swagger at `/docs`, the same routes are under **analytics**: `POST /api/visits` (no login) and `GET /api/admin/analytics` (Authorize with the admin token). The counter routes are a separate demo. They are not these numbers. There is no counter button on the page.
 
 ## Where to read next
 
 - `docs/prototype-guide.md` — folder layout, every endpoint, and how a click gets to the database
 - `docs/design.md` — components and the data model for this milestone. The diagrams are linked from that file
-- `docs/adr/` — short decision notes (stack, database, auth, frontend, API, Docker, deploy, tag approval, reports, analytics)
+- `docs/adr/` — short decision notes, ADR 001 through ADR 018 (the last two are email verification and the color picker)
 - `docs/requirements.md`, `docs/userstories.md`, `docs/stakeholders.md` — the course documents this site is aiming at
 - `docs/test-plan.md` and `docs/test-results.txt` — how the tests are run, and the last verbose pytest output
 - `docs/api-examples.md` — three real request/response examples
