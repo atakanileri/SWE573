@@ -20,7 +20,7 @@ The page keeps a short list of names in `frontend/colors.js`. The chosen hex is 
 
 The text box stays editable. Chips are drawn from whatever is in the box, split on commas. Removing a chip rewrites the box. Search includes `crafts.colors`, so a search for the name or for the hex finds a published post. It did not look at that column before. Drafts are still excluded from the public search.
 
-On the post, a chip or a detail line draws a swatch only from a `#` plus six hex digits, or from a whole word that is in the name list. The hex is checked before it is put in CSS. A phrase the list does not know, such as `Bright multicolor` or `Birch, reindeer antler`, stays text. The seeded kilim is still `Madder red, indigo, natural`. Those three words are in the list, so they get swatches. The stored string is not rewritten until someone saves the form.
+On the post, a reader sees the swatch and the name only (`clay`, not `clay #c2755a`); a token that is only a hex is labelled with the nearest name, and there is no tooltip with the hex. The form chips still show the hex to the author. A detail line draws a swatch only from a `#` plus six hex digits, or from a whole word that is in the name list. The hex is checked before it is put in CSS. A phrase the list does not know, such as `Bright multicolor` or `Birch, reindeer antler`, stays text. The seeded kilim is still `Madder red, indigo, natural`. Those three words are in the list, so they get swatches. The stored string is not rewritten until someone saves the form.
 
 Publishing is unchanged: the colors string must be non-empty, and a photo and a size are still required. An empty publish is 422 and does not overwrite the draft.
 
