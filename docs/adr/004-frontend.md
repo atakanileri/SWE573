@@ -1,6 +1,6 @@
 # ADR 004 — A plain page that follows the mockup
 
-Status: accepted for the prototype (November 2026).
+Status: accepted for the prototype (November 2026). The counter pill described below is no longer on the header or the login card. `GET /api/counter` and `POST /api/counter` are still in the API. Try them from `/docs`.
 
 ## What I had to decide
 
