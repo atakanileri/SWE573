@@ -40,7 +40,7 @@ Then open:
 - the site: http://127.0.0.1:8000
 - the API docs (Swagger): http://127.0.0.1:8000/docs
 
-The test account is `atakan@example.com` / `password`. That account is the admin, so it can approve a tag or category proposal and review reports. The feed is already filled with sample crafts. There is no counter button on the page. `GET /api/counter` and `POST /api/counter` are still in the API. Try them from the `/docs` page without logging in. They are not the Traffic numbers.
+The test account is `atakan@example.com` / `password`. That account is the admin, so it can approve a tag or category proposal and review reports. The feed is already filled with sample crafts.
 
 Stop it with Ctrl+C. The database file lives in a Docker volume named `craft-data`, so the posts are still there the next time you start.
 
@@ -84,7 +84,7 @@ A copy of the mail variables is in `.env.example`. Copy it to `.env` (that file 
 
 ## Tests
 
-The tests use a temporary SQLite file. They do not touch `crafts.db` or the Docker volume. What they cover, the manual checks for the live site, and the last result (113 passed, 1 warning, on 6 December 2026) are in `docs/test-plan.md`. The pytest transcript is `docs/test-results.txt`.
+The tests use a temporary SQLite file. They do not touch `crafts.db` or the Docker volume. What they cover, the manual checks for the live site, and the last result (112 passed, 1 warning, on 6 December 2026) are in `docs/test-plan.md`. The pytest transcript is `docs/test-results.txt`.
 
 With Docker, from the repo root (this is the command to trust):
 
@@ -150,7 +150,7 @@ Log in as `atakan@example.com` / `password`. Open the account menu and click **T
 
 The table shows visits, new users, and new published posts. Each row has a total, the last 7 days, and the last 30 days. Above the table, three lines show the same counts for each of the last 30 UTC days, including days that are zero. Opening Browse, a post, or this page writes one visit. A second account does not see **Traffic**. Calling `GET /api/admin/analytics` without the admin token is 401 with no token and 403 for a normal account.
 
-In Swagger at `/docs`, the same routes are under **analytics**: `POST /api/visits` (no login) and `GET /api/admin/analytics` (Authorize with the admin token). The counter routes are a separate demo. They are not these numbers. There is no counter button on the page.
+In Swagger at `/docs`, the same routes are under **analytics**: `POST /api/visits` (no login) and `GET /api/admin/analytics` (Authorize with the admin token).
 
 ## Where to read next
 

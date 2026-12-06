@@ -1930,7 +1930,7 @@ async function openAnalytics() {
     })
     .join("");
   drawTrafficChart(res.data.days || []);
-  $("analyticsNote").textContent = "The graph is one UTC day per point, including days with nothing to count. Drafts and hidden posts are not counted. The API counter is a separate demo and is not included.";
+  $("analyticsNote").textContent = "The graph is one UTC day per point, including days with nothing to count. Drafts and hidden posts are not counted.";
   show("analytics");
   setNav(false);
 }

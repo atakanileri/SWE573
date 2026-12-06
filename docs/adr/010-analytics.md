@@ -6,7 +6,7 @@ Status: accepted (December 2026).
 
 Issue #17, FR-22: an admin should see a few basic numbers, such as visits, new users, and new posts. Only an admin can open that page.
 
-The prototype already has a `counter` table and used to show it as an orange button. That number goes up when someone clicks the button. It is not traffic. The requirements left open what "traffic" should include.
+The prototype used to have a `counter` table and an orange button. That number went up when someone clicked the button. It was not traffic. The requirements left open what "traffic" should include. The button and the `/api/counter` routes were removed in December 2026. The table was not dropped.
 
 The deployed site is Render Postgres. Startup only runs `create_all`. A new table is created. A new column on `users` or `crafts` is not.
 
@@ -26,7 +26,7 @@ The lines are an inline SVG drawn in `frontend/app.js`. The x position is the da
 
 The strokes use the Weft Museum variables already on the page. Visits are clay (`--clay`, the same colour as the summary bars). New users are sage (`--sage`). New published posts are walnut (`--walnut`). The legend reads those same variables, so the chart and the table stay one palette.
 
-The counter routes stay. Nothing in this feature reads `counter`.
+Nothing in this feature reads `counter`. The routes that used to do that are gone.
 
 ## Why
 
@@ -38,7 +38,7 @@ Counting in Python, after loading the timestamps, avoids a SQLite-versus-Postgre
 
 ## What else I thought about
 
-Reusing `counter`. It is one integer with no time, so it cannot answer "last 7 days", and it only moves when the demo button is clicked. The issue asks for visits, not that button.
+Reusing `counter`. It is one integer with no time, so it cannot answer "last 7 days", and it only moved when the demo button was clicked. The issue asks for visits, not that button. Those routes were removed later. The table is still not used.
 
 Storing the IP, or a hash of it, to count unique visitors. The requirement says "visits", and a hash is still a tracking id. One row per page view is simpler to defend.
 

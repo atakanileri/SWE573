@@ -1,8 +1,7 @@
 """Admin traffic numbers (issue #17, FR-22).
 
 The demo account is the admin and can read visits, new users, and new
-published posts. A normal account gets 403. No token gets 401. The demo
-counter is a different table and does not change these numbers.
+published posts. A normal account gets 403. No token gets 401.
 """
 
 from datetime import datetime, timedelta, timezone
@@ -42,12 +41,6 @@ def test_admin_sees_numbers_and_a_stranger_does_not(client):
     assert before["new_users"]["total"] >= 1
     assert before["new_users"]["last_7_days"] == before["new_users"]["total"]
     assert before["new_posts"]["last_7_days"] == before["new_posts"]["total"]
-
-    # The orange counter is not a visit.
-    bumped = client.post("/api/counter")
-    assert bumped.status_code == 200
-    assert bumped.json()["count"] == 1
-    assert _analytics(client, admin)["visits"]["total"] == 0
 
     recorded = client.post("/api/visits", json={"path": "browse"})
     assert recorded.status_code == 204, recorded.text

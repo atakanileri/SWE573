@@ -5,7 +5,6 @@ name and a timestamp. It does not store an IP address or a user id.
 GET /api/admin/analytics reads the totals. Anyone who is not an admin
 gets 403. A missing token gets 401.
 
-The old counter table is the demo button. These routes do not read it.
 `visits` is a new table, so create_all adds it on the running database.
 """
 
