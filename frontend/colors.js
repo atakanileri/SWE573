@@ -152,14 +152,25 @@ var Colors = (function () {
 
   function swatchHtml(hex) {
     if (!hex) return "";
+    // No title. Readers must not see the hex, including as a tooltip.
     return '<span class="color-swatch" style="background:' + hex + '"></span>';
+  }
+
+  // The post shows the name. The hex stays in the saved text for search.
+  // A token that is only "#c2755a" uses the nearest name.
+  function readerLabel(token) {
+    var hex = hexIn(token);
+    if (!hex) return token.trim();
+    var name = token.replace(/#[0-9a-fA-F]{6}(?![0-9a-fA-F])/g, "").replace(/\s+/g, " ").trim();
+    if (!name) return nearestName(hex);
+    return name;
   }
 
   function html(value) {
     var list = tokens(value);
     if (!list.length) return "—";
     return list.map(function (token) {
-      return '<span class="color-token">' + swatchHtml(swatchFor(token)) + esc(token) + "</span>";
+      return '<span class="color-token">' + swatchHtml(swatchFor(token)) + esc(readerLabel(token)) + "</span>";
     }).join("");
   }
 
