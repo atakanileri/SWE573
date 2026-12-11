@@ -8,6 +8,7 @@ Test credentials: see Moodle submission. They are not written in this folder.
 
 - Repository: <https://github.com/atakanileri/SWE573>
 - Live site: <https://indigenous-crafts-69l9.onrender.com>
+- Demo (8 December 2026): <https://youtu.be/RrLxSw82gvE>
 - API docs (Swagger): <https://indigenous-crafts-69l9.onrender.com/docs>
 - How to build and run, including Docker and the environment variables: [README.md](../README.md)
 - API examples (three curl flows): [docs/api-examples.md](../docs/api-examples.md)
@@ -52,7 +53,3 @@ The decision notes are in [docs/adr/](../docs/adr/).
 - [docs/mockup.png](../docs/mockup.png) — the screen the page was aiming at
 - [docs/prototype-guide.md](../docs/prototype-guide.md) — folder layout and how a click reaches the database
 - [docs/release-notes-0.2.0-beta.md](../docs/release-notes-0.2.0-beta.md) — notes for the earlier beta
-
-## Still to attach
-
-- Demo, 8 December 2026. The video link goes here after the demo: _(link to be added)_.
