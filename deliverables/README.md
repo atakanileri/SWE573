@@ -17,6 +17,7 @@ Test credentials: see Moodle submission. They are not written in this folder.
 - AI usage record: [AI_USAGE.md](../AI_USAGE.md)
 - How to run the tests: [docs/test-plan.md](../docs/test-plan.md). The same commands are in the Tests section of [README.md](../README.md). The saved pytest transcript is [docs/test-results.txt](../docs/test-results.txt) (the 6 December 2026 run, 112 passed, after the counter routes were removed).
 - Milestone 2 report: [reports/m2_ileri.md](../reports/m2_ileri.md)
+- Final report (PDF): [final-report.pdf](final-report.pdf) (11 December 2026). The Moodle upload is the copy that counts.
 - v0.9 tag: <https://github.com/atakanileri/SWE573/releases/tag/v0.9> (pre-release on main, cut at code freeze). The earlier tag is [milestone-2](https://github.com/atakanileri/SWE573/releases/tag/milestone-2).
 - Wiki home: <https://github.com/atakanileri/SWE573/wiki> (published). The same text is [WIKI_HOME.md](WIKI_HOME.md).
 
@@ -54,7 +55,4 @@ The decision notes are in [docs/adr/](../docs/adr/).
 
 ## Still to attach
 
-These are not in the repo yet.
-
-- Final report (PDF), due 11 December 2026. The Moodle upload is the copy that counts. There is no PDF in the repo at the time of this index.
 - Demo, 8 December 2026. The video link goes here after the demo: _(link to be added)_.
