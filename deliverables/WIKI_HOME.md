@@ -18,6 +18,8 @@ SWE573 (Boğaziçi) — final milestone. This is the home page for the project w
 - Milestone 2 report: <https://github.com/atakanileri/SWE573/blob/main/reports/m2_ileri.md>
 - v0.9 tag: <https://github.com/atakanileri/SWE573/releases/tag/v0.9> (pre-release on main, cut at code freeze). The earlier one is [milestone-2](https://github.com/atakanileri/SWE573/releases/tag/milestone-2).
 - Index in the repo: <https://github.com/atakanileri/SWE573/blob/main/deliverables/README.md>
+- Final report (PDF), due 11 December 2026. It will be uploaded to Moodle. It is not in the repository yet.
+- Demo, 8 December 2026. Video link: _(to be added after the demo)_.
 
 ## ADRs
 
@@ -50,11 +52,6 @@ Folder: <https://github.com/atakanileri/SWE573/tree/main/docs/adr>
 - [Screen mockup](https://github.com/atakanileri/SWE573/blob/main/docs/mockup.png)
 - [Prototype guide](https://github.com/atakanileri/SWE573/blob/main/docs/prototype-guide.md)
 - [Notes for 0.2.0-beta](https://github.com/atakanileri/SWE573/blob/main/docs/release-notes-0.2.0-beta.md)
-
-## Not in the repo yet
-
-- Final report (PDF), due 11 December 2026. It will be uploaded to Moodle. It is not in the repository yet.
-- Demo, 8 December 2026. Video link: _(to be added after the demo)_.
 
 ## Earlier notes
 
